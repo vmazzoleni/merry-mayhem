@@ -6,6 +6,9 @@ import games from "./games/registry.js";
 import { social, tr } from "./core/social.js";
 let lang = store.get("lang") === "it" ? "it" : "en";
 let chat;
+let settings={lang,auto:true}, token, remoteUid, busy=false;
+let offset=0;
+import { db, ref } from "./core/firebase.js";
 const t=(en,it)=>tr(lang,en,it);
 const app = document.getElementById("app");
 
@@ -31,7 +34,7 @@ async function launch(gameId) {
       roundId: "r" + Date.now().toString(36), // unique per round, so old answers never collide
       phase: "question",
       data: mod.createRound(roundCounter++).data,
-      startedAt: serverTimestamp()
+      startedAt: serverTimestamp(), deadline: Date.now()+offset+20000
     });
   } catch (e) { flash(e); }
 }
@@ -77,17 +80,19 @@ function render() {
             ? list.map(([, p]) => h("span", { class: "chip" + (p.connected === false ? " off" : "") }, p.name))
             : h("span", { class: "muted" }, t("Waiting for guests…","In attesa degli ospiti…")))),
       h("button", { class: "btn launch", disabled: list.length === 0, onclick: () => launch("quick-question") },
-        t("Begin the evening","Inizia la serata")));
+        t("Begin the evening","Inizia la serata")),
+      h("div",{class:"pair"},remoteUid?t("Remote connected","Telecomando collegato"):token?h("a",{href:new URL(`player.html?room=${code}&pair=${token}`,location.href).href,onclick:async e=>{e.preventDefault();await navigator.clipboard.writeText(e.currentTarget.href);flash(t("Private link copied","Link privato copiato"));}},t("Copy private host link","Copia link privato host")):null));
   }
 
+  document.body.classList.toggle("playing",!!active && !!remoteUid);
   chat?.refresh();
   mount(app,
-    h("div", { class: "top" },
+    active && remoteUid ? null : h("div", { class: "top" },
       h("span", {class:"brand"}, "MERRY MAYHEM"),
-      h("div", {class:"controls"}, ["en","it"].map(l=>h("button",{class:"btn alt", "aria-pressed":String(lang===l),onclick:()=>{lang=l;store.set("lang",l);render();}},l.toUpperCase())),h("button",{class:"btn alt",onclick:()=>{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(flash);}},"⛶")), 
+      h("div", {class:"controls"}, ["en","it"].map(l=>h("button",{class:"btn alt", "aria-pressed":String(lang===l),onclick:()=>{update(roomRef(code,"settings"),{lang:l,auto:settings.auto}).catch(flash);}},l.toUpperCase())),h("button",{class:"btn alt",onclick:()=>{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(flash);}},"⛶")), 
       h("span", { class: "room" }, code)),
     h("div",{class:"host-content"},main,chat?.panel),
-    h("div", { class: "foot" },
+    active ? null : h("div", { class: "foot" },
       h("span", {}, "Host: " + uid.slice(0, 6)),
       h("button", {
         class: "btn alt",
@@ -116,6 +121,14 @@ async function boot() {
     }
 
     chat=social(code,uid,"Host",true,()=>lang);
+    onValue(ref(db,".info/serverTimeOffset"),s=>offset=s.val()||0);
+    const existing=await get(roomRef(code,"pairing"));
+    token=existing.val()||Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,"0")).join("");
+    if(!existing.exists()) await set(roomRef(code,"pairing"),token);
+    onValue(roomRef(code,"remoteUid"),s=>{remoteUid=s.val();render();});
+    onValue(roomRef(code,`requests/${token}`),async s=>{if(s.exists() && !(await get(roomRef(code,"remoteUid"))).exists()){await set(roomRef(code,"remoteUid"),s.val());await remove(roomRef(code,"pairing"));}} ,flash);
+    onValue(roomRef(code,"settings"),s=>{settings=s.val()||{lang,auto:true};lang=settings.lang;render();});
+    setInterval(async()=>{if(!game||!settings.auto||busy)return;const now=Date.now()+offset;const g=game; if(g.phase==="question" && g.deadline && now>=g.deadline){busy=true;try{const snap=await get(roomRef(code,"game"));if(snap.val()?.roundId!==g.roundId||snap.val()?.phase!=="question")return;const a=(await get(roomRef(code,`answers/${g.roundId}`))).val()||{};const counts=g.data.options.map((_,i)=>Object.values(a).filter(x=>x.choice===i).length);await actions.update({phase:"reveal",results:{counts},revealUntil:now+6000});}catch(e){flash(e)}finally{busy=false}}else if(g.phase==="reveal"&&g.revealUntil&&now>=g.revealUntil){busy=true;try{await actions.close()}finally{busy=false}}},500);
     onValue(roomRef(code, "players"), (s) => { players = s.val() || {}; render(); }, flash);
     onValue(roomRef(code, "game"), (s) => { game = s.val(); syncAnswers(); render(); }, flash);
     render();

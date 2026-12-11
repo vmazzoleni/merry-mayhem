@@ -33,3 +33,4 @@ body.player { min-height: 100vh; min-height: 100dvh; }
 .phead { display: flex; justify-content: space-between; margin-bottom: 0.3rem; }
 .prow .fill { background: var(--c); }
 .card{border:1px solid var(--line);border-radius:0;background:#29201d}.joinform input{background:#191613;border:1px solid var(--line);border-radius:0}.answer{border-radius:0;background:#29201d;border:1px solid var(--line);border-left:4px solid var(--c);font-weight:500}.question{font-size:2rem}.pheader{border-bottom:1px solid var(--line);padding-bottom:1rem}
+.language{display:flex;gap:.3rem}.language .btn{padding:.3rem .6rem}.language [aria-pressed=true]{background:#783344}.remote{border:1px solid #c6a15b}.remote summary{cursor:pointer;margin-bottom:.7rem}.remote .btn{margin:.25rem}

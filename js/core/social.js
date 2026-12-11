@@ -26,5 +26,5 @@ export function social(code, uid, name, host, lang = () => 'en') {
     if(host) for(const [id,m] of rows){if(m.kind==='reaction' && Date.now()-m.at<8000 && seen.get(id)!==m.at){const e=h('div',{class:'floating-reaction'},m.text);document.body.append(e);setTimeout(()=>e.remove(),3000);}seen.set(id,m.at);}
     feed.scrollTop=feed.scrollHeight;
   },flash);
-  return {panel,unsub,refresh(){title.textContent=tr(lang(),'The Gossip Column','La rubrica dei segreti');clear.textContent=tr(lang(),'Clear','Cancella');}};
+  return {panel,unsub,refresh(){title.textContent=tr(lang(),'The Gossip Column','La rubrica dei segreti');clear.textContent=tr(lang(),'Clear','Cancella');send.textContent=tr(lang(),'Send','Invia');input.placeholder=tr(lang(),'A little gossip…','Un piccolo segreto…');}};
 }

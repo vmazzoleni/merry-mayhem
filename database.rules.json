@@ -20,7 +20,7 @@
           }
         },
         "players": {
-          ".read": "auth != null && root.child('rooms').child($code).child('meta').child('hostUid').val() === auth.uid",
+          ".read": "auth != null && (root.child('rooms').child($code).child('meta').child('hostUid').val() === auth.uid || root.child('rooms').child($code).child('remoteUid').val() === auth.uid)",
           "$uid": {
             ".read": "auth != null && auth.uid === $uid",
             ".write": "auth != null && ((auth.uid === $uid && root.child('rooms').child($code).child('meta').exists()) || (!newData.exists() && root.child('rooms').child($code).child('meta').child('hostUid').val() === auth.uid))",
@@ -41,10 +41,10 @@
         },
         "game": {
           ".read": "auth != null",
-          ".write": "auth != null && root.child('rooms').child($code).child('meta').child('hostUid').val() === auth.uid"
+          ".write": "auth != null && (root.child('rooms').child($code).child('meta').child('hostUid').val() === auth.uid || root.child('rooms').child($code).child('remoteUid').val() === auth.uid)"
         },
         "answers": {
-          ".read": "auth != null && root.child('rooms').child($code).child('meta').child('hostUid').val() === auth.uid",
+          ".read": "auth != null && (root.child('rooms').child($code).child('meta').child('hostUid').val() === auth.uid || root.child('rooms').child($code).child('remoteUid').val() === auth.uid)",
           "$round": {
             "$uid": {
               ".read": "auth != null && auth.uid === $uid",
@@ -84,6 +84,28 @@
               ".validate": false
             }
           }
+        },
+        "pairing": {
+          ".read": "auth != null && root.child('rooms').child($code).child('meta').child('hostUid').val() === auth.uid",
+          ".write": "auth != null && root.child('rooms').child($code).child('meta').child('hostUid').val() === auth.uid",
+          ".validate": "newData.isString() && newData.val().length === 32"
+        },
+        "remoteUid": {
+          ".read": "auth != null",
+          ".write": "auth != null && root.child('rooms').child($code).child('meta').child('hostUid').val() === auth.uid",
+          ".validate": "newData.isString()"
+        },
+        "requests": {
+          "$token": {
+            ".read": "auth != null && root.child('rooms').child($code).child('meta').child('hostUid').val() === auth.uid",
+            ".write": "auth != null && !data.exists() && $token === root.child('rooms').child($code).child('pairing').val() && newData.val() === auth.uid",
+            ".validate": "newData.isString()"
+          }
+        },
+        "settings": {
+          ".read": "auth != null",
+          ".write": "auth != null && (root.child('rooms').child($code).child('meta').child('hostUid').val() === auth.uid || root.child('rooms').child($code).child('remoteUid').val() === auth.uid)",
+          ".validate": "newData.hasChildren(['lang','auto']) && newData.child('lang').val().matches(/^(en|it)$/) && newData.child('auto').isBoolean()"
         }
       }
     }

@@ -91,16 +91,18 @@ export default {
 
   player: {
     render(el, ctx) {
-      const { game, myAnswer, actions, onError } = ctx;
-      const opts = game.data.options;
-      const head = h("h2", { class: "question" }, game.data.question);
+      const { game, myAnswer, actions, onError, lang } = ctx;
+      const t=(en,it)=>lang==="it"?it:en;
+      const translated=lang==="it"?IT[QUESTIONS.findIndex(q=>q.question===game.data.question)]:null;
+      const opts = translated?.options || game.data.options;
+      const head = h("h2", { class: "question" }, translated?.question || game.data.question);
 
       if (game.phase === "question") {
         if (myAnswer) {
           el.replaceChildren(head,
-            h("div", { class: "card locked" }, "✅ Answer locked in",
+            h("div", { class: "card locked" }, t("Answer locked in","Risposta registrata"),
               h("div", { class: "mine" }, `${LETTERS[myAnswer.choice]} – ${opts[myAnswer.choice]}`)),
-            h("p", { class: "hint" }, "Waiting for the others…"));
+            h("p", { class: "hint" }, t("Waiting for the others…","In attesa degli altri…")));
           return;
         }
         const buttons = opts.map((o, i) => h("button", {
@@ -124,9 +126,9 @@ export default {
       const sum = counts.reduce((a, b) => a + b, 0);
       el.replaceChildren(head,
         ...opts.map((o, i) => h("div", { class: `prow opt-${i}` + (myAnswer && myAnswer.choice === i ? " mine-row" : "") },
-          h("div", { class: "phead" }, h("span", {}, `${LETTERS[i]} – ${o}${myAnswer && myAnswer.choice === i ? "  (you)" : ""}`), h("span", {}, String(counts[i] || 0))),
+          h("div", { class: "phead" }, h("span", {}, `${LETTERS[i]} – ${o}${myAnswer && myAnswer.choice === i ? t("  (you)","  (tu)") : ""}`), h("span", {}, String(counts[i] || 0))),
           h("div", { class: "bar" }, h("div", { class: "fill", style: `width:${sum ? ((counts[i] || 0) / sum) * 100 : 0}%` })))),
-        h("p", { class: "hint" }, "Waiting for the host…"));
+        h("p", { class: "hint" }, t("Waiting for the host…","In attesa dell’host…")));
     }
   }
 };
