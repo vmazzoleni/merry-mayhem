@@ -1,34 +1,39 @@
 
 /* ========================================
    MERRY MAYHEM
-   Responsive Host Interface
+   THE PRIVATE MEMBERS CLUB
    ======================================== */
 
 body.host {
+  display: block;
   width: 100%;
+  height: auto;
   min-height: 100vh;
   min-height: 100dvh;
-  margin: 0;
-  background: var(--bg);
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
-/* FULL SCREEN STAGE */
-
 .stage {
+  position: relative;
   width: 100%;
+  max-width: none;
   min-height: 100vh;
   min-height: 100dvh;
-  font-size: clamp(10px, 1vw, 24px);
-  background: var(--bg);
-  position: relative;
+  aspect-ratio: auto;
+  overflow: visible;
+  background: transparent;
+  font-size: clamp(12px, 1vw, 20px);
 }
 
 #app {
-  min-height: 100vh;
-  min-height: 100dvh;
+  position: relative;
+  inset: auto;
   display: flex;
   flex-direction: column;
-  padding: 3em 4em;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 2.5em 4em;
   gap: 2em;
 }
 
@@ -39,26 +44,238 @@ body.host {
   justify-content: space-between;
   align-items: center;
   gap: 1em;
-  font-size: 2.4em;
-  font-weight: 700;
+  padding-bottom: 0.8em;
+  border-bottom: 1px solid var(--line);
+  font-size: 1.4em;
+  font-weight: 400;
+  color: var(--brass);
+}
+
+.top > span:first-child {
+  font-family: var(--font-title);
+  font-size: 1.8em;
+  color: var(--ivory);
 }
 
 .top .room {
-  background: var(--panel);
-  border-radius: 0.4em;
-  padding: 0.1em 0.5em;
-  letter-spacing: 0.15em;
-  color: var(--accent);
+  background: transparent;
+  border: 1px solid var(--line);
+  padding: 0.4em 0.8em;
+  border-radius: 0;
+  letter-spacing: 0.2em;
 }
 
-/* MAIN CONTENT */
+/* MAIN AREA */
 
 .main {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 1.5em;
+  gap: 2em;
+}
+
+/* LOBBY */
+
+.lobby {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 3em;
+  flex: 1;
+  align-items: start;
+}
+
+.lobby::before {
+  content: "Merry Mayhem";
+  grid-column: 1 / -1;
+  font-family: var(--font-title);
+  font-size: clamp(3rem, 7vw, 8rem);
+  font-weight: 400;
+  line-height: 1;
+  text-align: center;
+  color: var(--ivory);
+  letter-spacing: 0.04em;
+  margin: 0.1em 0;
+}
+
+.lobby h3 {
+  font-family: var(--font-body);
+  font-size: 0.85em;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--brass);
+  margin: 0 0 1.5em;
+}
+
+/* INVITATION */
+
+.join-box {
+  position: relative;
+  min-width: 0;
+  padding: 2.5em;
+  background: linear-gradient(
+    145deg,
+    #52252e,
+    #2d171d
+  );
+  border: 1px solid var(--brass);
+  border-radius: 0;
+  text-align: center;
+  box-shadow: 0 12px 40px #0004;
+}
+
+.join-box::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border: 1px solid #b8955944;
+  pointer-events: none;
+}
+
+.join-box h3 {
+  font-size: 1.1em;
+}
+
+.join-box .code {
+  font-family: var(--font-title);
+  font-size: clamp(3rem, 6.5vw, 8rem);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.12em;
+  color: var(--ivory);
+}
+
+.join-box .url {
+  margin-top: 2em;
+  font-size: 1.05em;
+  line-height: 1.6;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+/* GUEST LIST */
+
+.players-box {
+  min-width: 0;
+  padding: 1.2em 0;
+  font-size: 1.4em;
+}
+
+.players-box h3 {
+  padding-bottom: 1em;
+  border-bottom: 1px solid var(--line);
+}
+
+.players-box .chip {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  width: 100%;
+  margin: 0;
+  padding: 0.8em 0;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-title);
+  font-size: 1.5em;
+}
+
+.players-box .chip::before {
+  content: "◆";
+  font-size: 0.35em;
+  color: var(--brass);
+}
+
+.players-box .chip.off {
+  opacity: 0.55;
+}
+
+/* START BUTTON */
+
+.launch {
+  align-self: center;
+  width: min(100%, 28em);
+  font-size: 1.3em;
+  padding: 1em 2em;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+}
+
+/* QUESTIONS */
+
+.question {
+  font-family: var(--font-title);
+  font-size: clamp(2rem, 4.5vw, 5rem);
+  font-weight: 500;
+  line-height: 1.15;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.options {
+  display: grid;
+  gap: 0.6em;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: 2em;
+}
+
+.option {
+  background: #24231f;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--c);
+  border-radius: 0;
+  padding: 0.6em 1em;
+}
+
+.letter {
+  display: inline-block;
+  min-width: 1.5em;
+  color: var(--c);
+  font-weight: 600;
+}
+
+/* LIVE ANSWERS */
+
+.counter {
+  font-family: var(--font-title);
+  font-size: 3em;
+  font-weight: 500;
+}
+
+.who {
+  font-size: 1.4em;
+}
+
+/* RESULTS */
+
+.results {
+  display: grid;
+  gap: 1em;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: 2em;
+}
+
+.result-head {
+  display: flex;
+  gap: 0.5em;
+}
+
+.result-head strong {
+  margin-left: auto;
+  color: var(--brass);
+}
+
+.result .fill {
+  background: var(--c);
+}
+
+.result .who {
+  font-size: 0.65em;
 }
 
 /* FOOTER */
@@ -69,174 +286,47 @@ body.host {
   align-items: center;
   flex-wrap: wrap;
   gap: 1em;
-  font-size: 1.4em;
+  padding-top: 1em;
+  border-top: 1px solid var(--line);
   color: var(--muted);
+  font-size: 1em;
 }
 
 .foot .btn {
   font-size: 0.9em;
-  padding: 0.4em 0.9em;
 }
 
-/* LOBBY */
-
-.lobby {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
-  gap: 3em;
-  flex: 1;
-  align-items: start;
-}
-
-.lobby h3 {
-  font-size: 2em;
-  margin: 0 0 0.5em;
-}
-
-.join-box {
-  background: var(--panel);
-  border-radius: 1em;
-  padding: 2em;
-  min-width: 0;
-}
-
-.join-box .code {
-  font-size: clamp(3em, 7vw, 9em);
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  color: var(--accent);
-  line-height: 1.1;
-}
-
-.join-box .url {
-  font-size: 1.7em;
-  overflow-wrap: anywhere;
-  color: var(--muted);
-  margin-top: 1em;
-}
-
-.players-box {
-  font-size: 2.2em;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.players-box .chip {
-  font-size: 1em;
-}
-
-.launch {
-  font-size: 2.4em;
-  align-self: flex-start;
-}
-
-/* QUESTIONS */
-
-.question {
-  font-size: 4.2em;
-  margin: 0;
-  line-height: 1.15;
-  overflow-wrap: anywhere;
-}
-
-.options {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  gap: 0.6em;
-  font-size: 2.8em;
-}
-
-.option {
-  background: var(--panel);
-  border-left: 0.25em solid var(--c);
-  border-radius: 0.3em;
-  padding: 0.5em 0.8em;
-}
-
-.letter {
-  display: inline-block;
-  min-width: 1.4em;
-  font-weight: 800;
-  color: var(--c);
-}
-
-/* LIVE ANSWERS */
-
-.counter {
-  font-size: 3em;
-  font-weight: 700;
-  margin-bottom: 0.3em;
-}
-
-.who {
-  font-size: 1.8em;
-}
-
-/* RESULTS */
-
-.results {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  gap: 0.8em;
-  font-size: 2.4em;
-}
-
-.result-head {
-  display: flex;
-  gap: 0.4em;
-}
-
-.result-head strong {
-  margin-left: auto;
-  color: var(--accent);
-}
-
-.result .fill {
-  background: var(--c);
-}
-
-.result .who {
-  font-size: 0.6em;
-}
-
-/* SMALLER SCREENS */
+/* RESPONSIVE */
 
 @media (max-width: 800px) {
 
   #app {
-    padding: 2em;
+    padding: 1.5em;
+  }
+
+  .top {
+    flex-wrap: wrap;
+    font-size: 1em;
   }
 
   .lobby {
     grid-template-columns: 1fr;
-    gap: 2em;
+    gap: 1.5em;
   }
 
-  .top {
-    font-size: 2em;
-    flex-wrap: wrap;
-  }
-
-  .question {
-    font-size: 3em;
-  }
-
-  .options {
-    font-size: 2.2em;
+  .join-box {
+    padding: 2em 1em;
   }
 
   .launch {
     width: 100%;
-    text-align: center;
   }
 
+  .options,
+  .results {
+    font-size: 1.5em;
+  }
 }
-
-/* SHORT LANDSCAPE SCREENS */
 
 @media (min-width: 801px) and (max-height: 650px) {
 
@@ -245,8 +335,15 @@ body.host {
     gap: 1em;
   }
 
-  .stage {
-    font-size: clamp(9px, 1.5vh, 16px);
+  .lobby {
+    gap: 1.5em;
   }
 
+  .lobby::before {
+    font-size: clamp(2.5rem, 9vh, 5rem);
+  }
+
+  .join-box {
+    padding: 1.5em;
+  }
 }
