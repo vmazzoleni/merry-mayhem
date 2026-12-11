@@ -5,6 +5,8 @@ import { roomRef, normalizeCode, joinRoom } from "./core/room.js";
 import { h, mount, store, flash, friendlyError } from "./core/util.js";
 import games from "./games/registry.js";
 
+import { social } from "./core/social.js";
+let chat;
 const app = document.getElementById("app");
 
 let uid = null;
@@ -47,7 +49,7 @@ function showJoinForm(message) {
     h("label", {}, "Nickname", nameInput),
     btn, err);
 
-  mount(app, h("div", { class: "card" }, h("h1", {}, "🎄 Join the game"), form));
+  mount(app, h("div", { class: "card" }, h("h1", {}, "Merry Mayhem"), form));
 }
 
 async function join(rawCode, rawName) {
@@ -85,6 +87,7 @@ function syncAnswer() {
 }
 
 function stopSession() {
+  chat?.unsub(); chat=undefined;
   subs.forEach((u) => u());
   subs = [];
   if (unsubAnswer) unsubAnswer();
@@ -97,6 +100,7 @@ function stopSession() {
 function startSession() {
   stopSession();
   joined = true;
+  chat=social(code,uid,name,false);
   subs.push(onValue(roomRef(code, "game"), (s) => { game = s.val(); syncAnswer(); render(); }, flash));
   subs.push(onValue(roomRef(code, `players/${uid}`), (s) => {
     if (!s.exists() && joined) leave("You were removed from the room.");
@@ -119,13 +123,13 @@ function render() {
     games[game.type].player.render(body, { game, myAnswer, actions, onError: flash });
   } else {
     body.append(h("div", { class: "card" },
-      h("h2", {}, `You're in, ${name}! 🎉`),
+      h("h2", {}, `Welcome, ${name}.`),
       h("p", { class: "hint" }, "Waiting for the host to start…")));
   }
   mount(app,
     h("div", { class: "pheader" }, h("strong", {}, name), h("span", {}, "Room " + code)),
     online ? null : h("div", { class: "offline" }, "⚠️ Connection lost – reconnecting…"),
-    body);
+    body, chat?.panel);
 }
 
 async function boot() {

@@ -15,6 +15,10 @@ const QUESTIONS = [
   { question: "When should the Christmas tree go up?", options: ["Early December", "Just before Christmas", "Never, it's a fire hazard"] },
   { question: "Best Christmas movie?", options: ["Home Alone", "Love Actually", "Die Hard"] }
 ];
+const IT = [
+{question:"Qual è il miglior piatto natalizio?",options:["Raclette","Fondue","Arrosto con salsa"]},
+{question:"Quando si fa l’albero di Natale?",options:["Inizio dicembre","Poco prima di Natale","Mai, rischio incendio"]},
+{question:"Il miglior film di Natale?",options:["Mamma, ho perso l’aereo","Love Actually","Die Hard"]}];
 const LETTERS = ["A", "B", "C"];
 
 function tally(game, players, answers) {
@@ -41,19 +45,21 @@ export default {
 
   host: {
     render(el, ctx) {
-      const { game, players, answers, actions, onError } = ctx;
+      const { game, players, answers, actions, onError, lang } = ctx;
+      const t=(en,it)=>lang==="it"?it:en;
+      const translated=lang==="it"?IT[QUESTIONS.findIndex(q=>q.question===game.data.question)]:null;
       const ids = Object.keys(players);
       const total = ids.length;
       const answered = ids.filter((id) => answers[id]).length;
-      const opts = game.data.options;
-      const nodes = [h("h2", { class: "question" }, game.data.question)];
+      const opts = translated?.options || game.data.options;
+      const nodes = [h("h2", { class: "question" }, translated?.question || game.data.question)];
 
       if (game.phase === "question") {
         nodes.push(
           h("ul", { class: "options" },
             opts.map((o, i) => h("li", { class: `option opt-${i}` }, h("span", { class: "letter" }, LETTERS[i]), o))),
           h("div", {},
-            h("div", { class: "counter" }, `${answered} / ${total} answered`),
+            h("div", { class: "counter" }, `${answered} / ${total} ${t("answered","risposte")}`),
             h("div", { class: "bar" },
               h("div", { class: "fill", style: `width:${total ? (answered / total) * 100 : 0}%` }))),
           h("div", { class: "who" },
@@ -64,7 +70,7 @@ export default {
               const { counts } = tally(game, players, answers);
               actions.update({ phase: "reveal", results: { counts } }).catch(onError);
             }
-          }, "Reveal answers")
+          }, t("Reveal answers","Mostra risposte"))
         );
       } else {
         const { counts, names } = tally(game, players, answers);
@@ -76,7 +82,7 @@ export default {
               h("div", { class: "bar" }, h("div", { class: "fill", style: `width:${sum ? (counts[i] / sum) * 100 : 0}%` })),
               h("div", { class: "who" }, names[i].map((n) => h("span", { class: "chip" }, n)))
             ))),
-          h("button", { class: "btn launch", onclick: () => actions.close().catch(onError) }, "Back to lobby")
+          h("button", { class: "btn launch", onclick: () => actions.close().catch(onError) }, t("Back to lobby","Torna alla lobby"))
         );
       }
       el.replaceChildren(...nodes);

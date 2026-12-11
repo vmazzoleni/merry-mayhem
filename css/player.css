@@ -32,3 +32,4 @@ body.player { min-height: 100vh; min-height: 100dvh; }
 .prow.mine-row .phead { color: var(--accent); font-weight: 700; }
 .phead { display: flex; justify-content: space-between; margin-bottom: 0.3rem; }
 .prow .fill { background: var(--c); }
+.card{border:1px solid var(--line);border-radius:0;background:#29201d}.joinform input{background:#191613;border:1px solid var(--line);border-radius:0}.answer{border-radius:0;background:#29201d;border:1px solid var(--line);border-left:4px solid var(--c);font-weight:500}.question{font-size:2rem}.pheader{border-bottom:1px solid var(--line);padding-bottom:1rem}

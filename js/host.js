@@ -3,6 +3,10 @@ import { createRoom, roomRef } from "./core/room.js";
 import { h, mount, store, flash, friendlyError } from "./core/util.js";
 import games from "./games/registry.js";
 
+import { social, tr } from "./core/social.js";
+let lang = store.get("lang") === "it" ? "it" : "en";
+let chat;
+const t=(en,it)=>tr(lang,en,it);
 const app = document.getElementById("app");
 
 let uid = null;
@@ -58,30 +62,31 @@ function render() {
   let main;
   if (active) {
     const slot = h("div", { class: "main" });
-    games[game.type].host.render(slot, { game, players, answers, actions, onError: flash });
+    games[game.type].host.render(slot, { game, players, answers, actions, lang, onError: flash });
     main = slot;
   } else {
     main = h("div", { class: "main" },
       h("div", { class: "lobby" },
         h("div", { class: "join-box" },
-          h("h3", {}, "Join on your phone"),
+          h("h3", {}, t("Your invitation", "Il tuo invito")),
           h("div", { class: "code" }, code),
-          h("div", { class: "url" }, joinUrl.href)),
+          h("div", { class: "url" }, joinUrl.href), h("button", {class:"btn alt", onclick:async()=>{try{await navigator.clipboard.writeText(joinUrl.href);flash(t("Link copied","Link copiato"));}catch(e){flash(e);}}},t("Copy invitation","Copia invito"))),
         h("div", { class: "players-box" },
-          h("h3", {}, `Players (${list.length})`),
+          h("h3", {}, `${t("Guest list","Lista invitati")} (${list.length})`),
           list.length
             ? list.map(([, p]) => h("span", { class: "chip" + (p.connected === false ? " off" : "") }, p.name))
-            : h("span", { class: "muted" }, "Waiting for players…"))),
+            : h("span", { class: "muted" }, t("Waiting for guests…","In attesa degli ospiti…")))),
       h("button", { class: "btn launch", disabled: list.length === 0, onclick: () => launch("quick-question") },
-        "Launch test question"));
+        t("Begin the evening","Inizia la serata")));
   }
 
+  chat?.refresh();
   mount(app,
     h("div", { class: "top" },
-      h("span", {}, "🎄 Christmas Party"),
-      h("span", {}, list.length + " 👤 "), 
+      h("span", {class:"brand"}, "MERRY MAYHEM"),
+      h("div", {class:"controls"}, ["en","it"].map(l=>h("button",{class:"btn alt", "aria-pressed":String(lang===l),onclick:()=>{lang=l;store.set("lang",l);render();}},l.toUpperCase())),h("button",{class:"btn alt",onclick:()=>{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(flash);}},"⛶")), 
       h("span", { class: "room" }, code)),
-    main,
+    h("div",{class:"host-content"},main,chat?.panel),
     h("div", { class: "foot" },
       h("span", {}, "Host: " + uid.slice(0, 6)),
       h("button", {
@@ -92,7 +97,7 @@ function render() {
             location.reload();
           }
         }
-      }, "New room")));
+      }, t("New room","Nuova stanza"))));
 }
 
 async function boot() {
@@ -110,6 +115,7 @@ async function boot() {
       store.set("hostRoom", code);
     }
 
+    chat=social(code,uid,"Host",true,()=>lang);
     onValue(roomRef(code, "players"), (s) => { players = s.val() || {}; render(); }, flash);
     onValue(roomRef(code, "game"), (s) => { game = s.val(); syncAnswers(); render(); }, flash);
     render();
