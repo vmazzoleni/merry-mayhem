@@ -1,0 +1,177 @@
+
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=DM+Sans:wght@400;500;600;700&display=swap');
+
+/* MERRY MAYHEM - CHRISTMAS NOIR */
+
+:root {
+  --bg: #161714;
+  --panel: #24231f;
+  --text: #e8ddc8;
+  --muted: #b5a68e;
+  --accent: #b89559;
+  --red: #923747;
+  --green: #456c59;
+  --gold: #b89559;
+
+  --burgundy: #641f2c;
+  --ivory: #e8ddc8;
+  --brass: #b89559;
+  --line: #66533a;
+
+  --font-title: "Cormorant Garamond", Georgia, serif;
+  --font-body: "DM Sans", Arial, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+}
+
+body {
+  background:
+    radial-gradient(
+      ellipse at 15% 0%,
+      #38251d 0%,
+      transparent 55%
+    ),
+    radial-gradient(
+      ellipse at 100% 100%,
+      #302025 0%,
+      transparent 50%
+    ),
+    var(--bg);
+
+  color: var(--text);
+  font-family: var(--font-body);
+}
+
+h1, h2, h3 {
+  font-family: var(--font-title);
+  font-weight: 500;
+}
+
+button, input {
+  font: inherit;
+}
+
+.btn {
+  display: inline-block;
+  background: var(--burgundy);
+  color: var(--ivory);
+  border: 1px solid var(--brass);
+  border-radius: 2px;
+  padding: 0.8em 1.5em;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.btn:hover:not(:disabled) {
+  background: #84313e;
+}
+
+.btn.alt {
+  background: transparent;
+  color: var(--ivory);
+  border: 1px solid var(--line);
+}
+
+.btn.alt:hover:not(:disabled) {
+  background: var(--panel);
+  border-color: var(--brass);
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.chip {
+  display: inline-block;
+  background: var(--panel);
+  color: var(--ivory);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  padding: 0.4em 0.9em;
+  margin: 0.2em;
+}
+
+.chip.off {
+  opacity: 0.55;
+}
+
+.chip.done {
+  background: var(--green);
+}
+
+.error {
+  color: #ef9a9a;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 1.5rem;
+  transform: translateX(-50%);
+  background: var(--burgundy);
+  color: var(--ivory);
+  border: 1px solid var(--brass);
+  padding: 0.8rem 1.2rem;
+  border-radius: 2px;
+  z-index: 99;
+  max-width: 90vw;
+}
+
+.landing {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 32rem;
+  margin: 12vh auto;
+  padding: 2rem;
+  text-align: center;
+}
+
+.landing h1 {
+  font-size: clamp(2.5rem, 6vw, 5rem);
+  line-height: 1;
+}
+
+.landing .btn {
+  padding: 1rem;
+  font-size: 1.1rem;
+}
+
+.bar {
+  background: rgba(184, 149, 89, 0.12);
+  border-radius: 2px;
+  height: 0.8em;
+  overflow: hidden;
+}
+
+.bar .fill {
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.3s;
+}
+
+.opt-0 { --c: var(--red); }
+.opt-1 { --c: var(--green); }
+.opt-2 { --c: var(--gold); }
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 4px;
+}
