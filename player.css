@@ -1,0 +1,35 @@
+body.player { min-height: 100vh; min-height: 100dvh; }
+#app { max-width: 30rem; margin: 0 auto; padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom)); }
+
+.pheader { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; color: var(--muted); }
+.pheader strong { color: var(--text); }
+.offline { background: #7a1f1f; padding: 0.6rem 0.8rem; border-radius: 0.5rem; margin-bottom: 1rem; }
+
+.card { background: var(--panel); border-radius: 1rem; padding: 1.2rem; }
+.card h1, .card h2 { margin-top: 0; }
+.joinform { display: grid; gap: 0.9rem; }
+.joinform label { display: grid; gap: 0.3rem; color: var(--muted); }
+.joinform input {
+  padding: 0.9rem; font-size: 1.3rem; border-radius: 0.6rem; border: 2px solid transparent;
+  background: #0b1f17; color: var(--text);
+}
+.joinform input:focus { outline: none; border-color: var(--accent); }
+#code { text-transform: uppercase; letter-spacing: 0.3em; text-align: center; }
+.joinform .btn { padding: 1rem; font-size: 1.2rem; }
+
+.question { font-size: 1.5rem; margin: 0 0 1rem; }
+.answer {
+  display: flex; align-items: center; gap: 0.8rem; width: 100%;
+  padding: 1.2rem; margin-bottom: 0.8rem; font-size: 1.2rem; text-align: left;
+  border: 0; border-radius: 1rem; background: var(--c); color: #fff; font-weight: 700;
+}
+.answer:disabled { opacity: 0.5; }
+.answer .letter { color: #fff; opacity: 0.8; }
+.locked { text-align: center; font-size: 1.4rem; padding: 1.5rem 0; }
+.locked .mine { margin-top: 0.6rem; color: var(--accent); font-weight: 700; }
+.hint { text-align: center; color: var(--muted); }
+.prow { margin-bottom: 0.9rem; }
+.prow.mine-row .phead { color: var(--accent); font-weight: 700; }
+.phead { display: flex; justify-content: space-between; margin-bottom: 0.3rem; }
+.prow .fill { background: var(--c); }
+.card{border:1px solid var(--line);border-radius:0;background:#29201d}.joinform input{background:#191613;border:1px solid var(--line);border-radius:0}.answer{border-radius:0;background:#29201d;border:1px solid var(--line);border-left:4px solid var(--c);font-weight:500}.question{font-size:2rem}.pheader{border-bottom:1px solid var(--line);padding-bottom:1rem}
