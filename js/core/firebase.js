@@ -5,7 +5,7 @@ import {
 import {
   getDatabase, ref, get, set, update, remove, onValue, onDisconnect, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
-import { firebaseConfig } from "../firebase-config.js";
+import { firebaseConfig } from "../firebase-config.js?v=51";
 
 const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);

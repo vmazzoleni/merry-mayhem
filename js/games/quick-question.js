@@ -1,4 +1,4 @@
-import { h } from "../core/util.js";
+import { h } from "../core/util.js?v=51";
 
 /*
  * Minigame contract:

@@ -1,18 +1,23 @@
+import {engine} from "./core/engine.js?v=51";
+import {view} from "./games/view.js?v=51";
+import {titles} from "./games/catalog.js?v=51";
 import {
   db, ensureUser, ref, set, get, update, remove, onValue, onDisconnect, serverTimestamp
-} from "./core/firebase.js";
-import { roomRef, normalizeCode, joinRoom } from "./core/room.js";
-import { h, mount, store, flash, friendlyError } from "./core/util.js";
-import games from "./games/registry.js";
+} from "./core/firebase.js?v=51";
+import { roomRef, normalizeCode, joinRoom } from "./core/room.js?v=51";
+import { h, mount, store, flash, friendlyError } from "./core/util.js?v=51";
+import games from "./games/registry.js?v=51";
 
-import { social } from "./core/social.js";
+import { social } from "./core/social.js?v=51";
 let chat, remote=false, settings={lang:"en",auto:true};
 let lang=store.get("playerLang")==="it"?"it":"en";
 const t=(en,it)=>lang==="it"?it:en;
 const toggle=()=>h("div",{class:"language"},["en","it"].map(l=>h("button",{class:"btn alt","aria-pressed":String(l===lang),onclick:()=>{lang=l;store.set("playerLang",l);if(joined)render();else{code=document.getElementById("code").value;name=document.getElementById("name").value;showJoinForm();}}},l.toUpperCase())));
 let round=0,offset=0;
-function remotePanel(){const btn=(en,it,fn)=>h("button",{class:"btn alt",onclick:()=>Promise.resolve().then(fn).catch(flash)},t(en,it));return h("details",{class:"card remote",open:remoteOpen?"":null,ontoggle:e=>remoteOpen=e.currentTarget.open},h("summary",{},t("Host controls","Telecomando host")),btn("Start round","Avvia manche",async()=>{if(game)return;await set(roomRef(code,"game"),{type:"quick-question",roundId:"r"+crypto.randomUUID(),phase:"question",data:games["quick-question"].createRound(round++).data,startedAt:serverTimestamp(),deadline:Date.now()+offset+20000});}),btn("Reveal","Mostra risultati",async()=>{if(game?.phase!=="question")return;const a=(await get(roomRef(code,`answers/${game.roundId}`))).val()||{};await update(roomRef(code,"game"),{phase:"reveal",results:{counts:game.data.options.map((_,i)=>Object.values(a).filter(x=>x.choice===i).length)},revealUntil:Date.now()+offset+6000});}),btn("Lobby","Lobby",()=>remove(roomRef(code,"game"))),btn(settings.auto?"Auto: ON":"Auto: OFF",settings.auto?"Auto: SÌ":"Auto: NO",()=>update(roomRef(code,"settings"),{lang:settings.lang,auto:!settings.auto})),btn("Projector: "+settings.lang.toUpperCase(),"Proiettore: "+settings.lang.toUpperCase(),()=>update(roomRef(code,"settings"),{lang:settings.lang==="en"?"it":"en",auto:settings.auto})));}
-let remoteOpen=false;
+let draft = {};
+let eng, allAnswers={}, cfg={type:'quiz',category:'All',rounds:10,seconds:20,auto:true,teamMode:false};
+function remotePanel(){const btn=(en,it,fn)=>h('button',{class:'btn alt',onclick:()=>Promise.resolve().then(fn).catch(flash)},t(en,it));const select=(key,values)=>h('select',{'aria-label':key,onchange:e=>cfg[key]=e.target.value},values.map(([v,label])=>h('option',{value:v,selected:cfg[key]===v?true:null},label)));return h('details',{class:'card remote',open:remoteOpen?'':null,ontoggle:e=>remoteOpen=e.currentTarget.open},h('summary',{},t('Host controls · V5.1','Telecomando host · V5.1')),game?null:[h("div",{class:"game-picker"},Object.entries(titles).map(([id,title])=>h("button",{type:"button",class:"btn alt", "aria-pressed":String(cfg.type===id),onclick:()=>{cfg.type=id;render();}},title[lang==="it"?1:0]))),select('type',Object.entries(titles).map(([k,v])=>[k,v[lang==='it'?1:0]])),select('category',['All','Science','Geography','History','Culture','Christmas'].map(x=>[x,x])),h('label',{},t('Rounds','Manche'),h('input',{type:'number',min:1,max:30,value:cfg.rounds,onchange:e=>cfg.rounds=Math.max(1,Math.min(30,Number(e.target.value)||1))})),h('label',{},t('Seconds','Secondi'),h('input',{type:'number',min:10,max:120,value:cfg.seconds,onchange:e=>cfg.seconds=Math.max(10,Math.min(120,Number(e.target.value)||20))})),h('label',{},h('input',{type:'checkbox',checked:cfg.teamMode,onchange:e=>cfg.teamMode=e.target.checked}),t('Teams','Squadre')),h('label',{},h('input',{type:'checkbox',checked:cfg.auto,onchange:e=>cfg.auto=e.target.checked}),t('Automatic','Automatico')),btn('Start','Avvia',()=>eng.start(cfg))],game?[btn('Next / reveal','Avanti / risultati',()=>eng.advance(game.roundId,game.phase)),btn('Pause / resume','Pausa / riprendi',()=>eng.pause()),btn('Lobby','Lobby',()=>eng.close())]:null,btn('Projector language','Lingua proiettore',()=>update(roomRef(code,'settings'),{lang:settings.lang==='en'?'it':'en',auto:true})));}
+let remoteOpen=true;
 const app = document.getElementById("app");
 
 let uid = null;
@@ -28,7 +33,7 @@ let subs = [];
 
 const actions = {
   submitAnswer: (payload) =>
-    set(roomRef(code, `answers/${game.roundId}/${uid}`), { ...payload, at: serverTimestamp() })
+    set(roomRef(code, `answers/${game.roundId}/${game.phase}/${uid}`), { ...payload, at: serverTimestamp() })
 };
 
 function showJoinForm(message) {
@@ -78,15 +83,15 @@ function markPresence() {
 }
 
 function syncAnswer() {
-  const rid = game && game.roundId ? game.roundId : null;
+  const rid = game && game.roundId ? game.roundId+"/"+game.phase : null;
   if (rid === listenedRound) return;
   if (unsubAnswer) unsubAnswer();
   unsubAnswer = null;
-  myAnswer = null;
+  myAnswer = null; allAnswers={}; draft={};
   listenedRound = rid;
   if (rid) {
-    unsubAnswer = onValue(roomRef(code, `answers/${rid}/${uid}`), (s) => {
-      myAnswer = s.val();
+    unsubAnswer = onValue(roomRef(code, `answers/${rid}`), (s) => {
+      allAnswers = s.val()||{}; myAnswer = allAnswers[uid];
       render();
     }, flash);
   }
@@ -106,6 +111,7 @@ function stopSession() {
 function startSession() {
   stopSession();
   joined = true;
+  eng=engine(code,()=>Date.now()+offset);
   chat=social(code,uid,name,false,()=>lang);
   subs.push(onValue(roomRef(code,"remoteUid"),s=>{remote=s.val()===uid;render();},flash));
   subs.push(onValue(roomRef(code,"settings"),s=>{settings=s.val()||{lang:"en",auto:true};render();},flash));
@@ -125,16 +131,17 @@ function leave(message) {
 
 function render() {
   if (!joined) return;
-  const active = game && game.phase && game.phase !== "idle" && games[game.type];
+  const active = game && game.phase && game.phase !== "idle" && game.type;
   const body = h("div", {});
   if (active) {
-    games[game.type].player.render(body, { game, myAnswer, actions, lang, onError: flash });
+    body.append(view(game,lang,game.roster,allAnswers,uid,p=>actions.submitAnswer(p).catch(flash),false,draft));
   } else {
     body.append(h("div", { class: "card" },
       h("h2", {}, `${t("Welcome","Benvenuto/a")}, ${name}.`),
       h("p", { class: "hint" }, t("Waiting for the host to start…","In attesa dell’host…"))));
   }
   chat?.refresh();
+  document.documentElement.lang=lang;
   mount(app,
     h("div", { class: "pheader" }, h("strong", {}, name), h("span", {}, t("Room ","Stanza ") + code),toggle()),
     online ? null : h("div", { class: "offline" }, "⚠️ Connection lost – reconnecting…"),
@@ -172,4 +179,5 @@ async function boot() {
   }
 }
 
+setInterval(()=>document.querySelectorAll("[data-deadline]").forEach(e=>e.textContent=e.dataset.paused==="yes"?t("Paused","Pausa"):Math.max(0,Math.ceil((Number(e.dataset.deadline)-Date.now()-offset)/1000))+" s"),500);
 boot();

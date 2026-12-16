@@ -1,0 +1,3 @@
+# V5.1 integration build
+Extract into repository root (not a nested folder). Publish database.rules.json in Firebase Realtime Database, then git add . / commit / push. Open host.html, create a NEW room, copy private host link to phone, join with nickname, join a second player, open Host controls. Select one of five games and Start. Projector lobby lists all five. V5.1 marker appears in lobby footer and remote panel.
+Geo uses clues and manual coordinates; comedy uses text only. Question pools are small. Reverse Logic is a streak variant, not yet a reset-to-first-question sequence. No external API. Client-side solutions are inspectable. Live Firebase and cross-device tests are required. Old quick-question.js is retained but unused. Visual polish deferred.

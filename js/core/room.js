@@ -1,4 +1,4 @@
-import { db, ref, get, set, serverTimestamp } from "./firebase.js";
+import { db, ref, get, set, serverTimestamp } from "./firebase.js?v=51";
 
 // No I or O to avoid confusion with 1 / 0. Letters only: easy to type on a phone.
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ";

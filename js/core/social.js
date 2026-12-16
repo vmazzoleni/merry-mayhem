@@ -1,6 +1,6 @@
-import { h, flash } from './util.js';
-import { roomRef } from './room.js';
-import { onValue, set, serverTimestamp, remove } from './firebase.js';
+import { h, flash } from './util.js?v=51';
+import { roomRef } from './room.js?v=51';
+import { onValue, set, serverTimestamp, remove } from './firebase.js?v=51';
 export const tr = (lang,en,it) => lang === 'it' ? it : en;
 export function social(code, uid, name, host, lang = () => 'en') {
   const panel = h('section',{class:'social'});
