@@ -77,7 +77,7 @@
           ".write": "auth != null && (root.child('rooms').child($code).child('meta').child('hostUid').val() === auth.uid) && !newData.exists()",
           "$uid": {
             ".write": "auth != null && auth.uid === $uid && (root.child('rooms').child($code).child('players').child(auth.uid).exists()) && newData.exists() && (!data.exists() || now - data.child(\"at\").val() >= 1500)",
-            ".validate": "newData.hasChildren([\"name\",\"text\",\"kind\",\"at\"]) && (newData.child(\"kind\").val() === \"message\" || newData.child(\"text\").val() === \"\ud83e\udd42\" || newData.child(\"text\").val() === \"\u2764\ufe0f\" || newData.child(\"text\").val() === \"\ud83d\ude02\" || newData.child(\"text\").val() === \"\ud83d\udc40\" || newData.child(\"text\").val() === \"\ud83d\ude31\" || newData.child(\"text\").val() === \"\ud83d\udc8b\")",
+            ".validate": "newData.hasChildren([\"name\",\"text\",\"kind\",\"at\"]) && (newData.child(\"kind\").val() === \"message\" || newData.child(\"text\").val() === \"🥂\" || newData.child(\"text\").val() === \"❤️\" || newData.child(\"text\").val() === \"😂\" || newData.child(\"text\").val() === \"👀\" || newData.child(\"text\").val() === \"😱\" || newData.child(\"text\").val() === \"💋\")",
             "name": {
               ".validate": "newData.isString() && newData.val() === root.child(\"rooms\").child($code).child(\"players\").child($uid).child(\"name\").val()"
             },
@@ -162,6 +162,79 @@
                 ".write": "auth != null && root.child('v6').child($code).child('players').child(auth.uid).exists() && auth.uid === $uid && !data.exists() && newData.exists() && root.child('v6').child($code).child('state').child('id').val() === $id && root.child('v6').child($code).child('state').child('indexKey').val() === $index && root.child('v6').child($code).child('state').child('phase').val() === 'question' && root.child('v6').child($code).child('state').child('paused').val() === false && now <= root.child('v6').child($code).child('state').child('deadline').val()",
                 ".validate": "newData.isNumber() && newData.val() >= -1000000000000 && newData.val() <= 1000000000000"
               }
+            }
+          }
+        }
+      }
+    },
+    "v71": {
+      "$code": {
+        "meta": {
+          ".read": "auth != null",
+          ".write": "auth != null && $code.matches(/^[A-Z]{4}$/) && !data.exists() && newData.child('host').val() === auth.uid",
+          ".validate": "newData.hasChildren(['host'])",
+          "host": {
+            ".validate": "newData.isString()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "players": {
+          ".read": "auth != null",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && newData.exists() && root.child('v71').child($code).child('meta').exists()",
+            ".validate": "newData.hasChildren(['name'])",
+            "name": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "state": {
+          ".read": "auth != null",
+          ".write": "auth != null && root.child('v71').child($code).child('meta').child('host').val() === auth.uid"
+        },
+        "private": {
+          ".read": "auth != null && root.child('v71').child($code).child('meta').child('host').val() === auth.uid",
+          ".write": "auth != null && root.child('v71').child($code).child('meta').child('host').val() === auth.uid"
+        },
+        "answers": {
+          ".read": "auth != null && root.child('v71').child($code).child('meta').child('host').val() === auth.uid",
+          "$id": {
+            "$index": {
+              "$uid": {
+                ".read": "auth != null && auth.uid === $uid",
+                ".write": "auth != null && root.child('v71').child($code).child('players').child(auth.uid).exists() && auth.uid === $uid && !data.exists() && newData.exists() && root.child('v71').child($code).child('state').child('id').val() === $id && root.child('v71').child($code).child('state').child('indexKey').val() === $index && root.child('v71').child($code).child('state').child('phase').val() === 'question' && root.child('v71').child($code).child('state').child('paused').val() === false && now <= root.child('v71').child($code).child('state').child('deadline').val()",
+                ".validate": "newData.hasChildren(['value','at'])",
+                "value": {
+                  ".validate": "newData.isNumber() && newData.val() >= -1000000000000 && newData.val() <= 1000000000000"
+                },
+                "at": {
+                  ".validate": "newData.val() === now"
+                },
+                "$other": {
+                  ".validate": false
+                }
+              }
+            }
+          }
+        },
+        "reactions": {
+          ".read": "auth != null",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && root.child('v71').child($code).child('players').child(auth.uid).exists() && newData.exists() && (!data.exists() || now - data.child('at').val() >= 1500)",
+            ".validate": "newData.hasChildren(['emoji','at'])",
+            "emoji": {
+              ".validate": "newData.val() === '😂' || newData.val() === '❤️' || newData.val() === '👏' || newData.val() === '😱' || newData.val() === '🥂' || newData.val() === '🔥'"
+            },
+            "at": {
+              ".validate": "newData.val() === now"
+            },
+            "$other": {
+              ".validate": false
             }
           }
         }
