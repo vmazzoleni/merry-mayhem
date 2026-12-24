@@ -239,6 +239,90 @@
           }
         }
       }
+    },
+    "v72": {
+      "$code": {
+        "meta": {
+          ".read": "auth != null",
+          ".write": "auth != null && $code.matches(/^[A-Z]{4}$/) && !data.exists() && newData.child('host').val() === auth.uid",
+          ".validate": "newData.hasChildren(['host'])",
+          "host": {
+            ".validate": "newData.isString()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "players": {
+          ".read": "auth != null",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && newData.exists() && root.child('v72').child($code).child('meta').exists() && (!root.child('v72').child($code).child('state').exists() || root.child('v72').child($code).child('state').child('phase').val() === 'lobby')",
+            ".validate": "newData.hasChildren(['name'])",
+            "name": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16"
+            },
+            "$other": {
+              ".validate": false
+            },
+            "avatar": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 11 && newData.val() % 1 === 0"
+            },
+            "role": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3 && newData.val() % 1 === 0"
+            }
+          }
+        },
+        "state": {
+          ".read": "auth != null",
+          ".write": "auth != null && root.child('v72').child($code).child('meta').child('host').val() === auth.uid"
+        },
+        "private": {
+          ".read": "auth != null && root.child('v72').child($code).child('meta').child('host').val() === auth.uid",
+          ".write": "auth != null && root.child('v72').child($code).child('meta').child('host').val() === auth.uid"
+        },
+        "answers": {
+          ".read": "auth != null && root.child('v72').child($code).child('meta').child('host').val() === auth.uid",
+          "$id": {
+            "$index": {
+              "$uid": {
+                ".read": "auth != null && auth.uid === $uid",
+                ".write": "auth != null && root.child('v72').child($code).child('players').child(auth.uid).exists() && auth.uid === $uid && !data.exists() && newData.exists() && root.child('v72').child($code).child('state').child('id').val() === $id && root.child('v72').child($code).child('state').child('indexKey').val() === $index && root.child('v72').child($code).child('state').child('phase').val() === 'question' && root.child('v72').child($code).child('state').child('paused').val() === false && now <= root.child('v72').child($code).child('state').child('deadline').val() && root.child('v72').child($code).child('state').child('cast').child(auth.uid).exists()",
+                ".validate": "newData.hasChildren(['value','at'])",
+                "value": {
+                  ".validate": "newData.isNumber() && newData.val() >= -1000000000000 && newData.val() <= 1000000000000 && (root.child('v72').child($code).child('state').child('q').child('type').val() === 'number' || (newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() < root.child('v72').child($code).child('state').child('choices').val()))"
+                },
+                "at": {
+                  ".validate": "newData.val() === now"
+                },
+                "$other": {
+                  ".validate": false
+                }
+              }
+            }
+          }
+        },
+        "reactions": {
+          ".read": "auth != null",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && root.child('v72').child($code).child('players').child(auth.uid).exists() && newData.exists() && (!data.exists() || now - data.child('at').val() >= 1500)",
+            ".validate": "newData.hasChildren(['emoji','at'])",
+            "emoji": {
+              ".validate": "newData.val() === '😂' || newData.val() === '❤️' || newData.val() === '👏' || newData.val() === '😱' || newData.val() === '🥂' || newData.val() === '🔥'"
+            },
+            "at": {
+              ".validate": "newData.val() === now"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "audio": {
+          ".read": "auth != null",
+          ".write": "auth != null && root.child('v72').child($code).child('meta').child('host').val() === auth.uid",
+          ".validate": "newData.hasChildren(['music','volume','effects']) && newData.child('volume').isNumber() && newData.child('volume').val() >= 0 && newData.child('volume').val() <= 100 && newData.child('music').isBoolean() && newData.child('effects').isBoolean()"
+        }
+      }
     }
   }
 }

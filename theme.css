@@ -1,0 +1,121 @@
+/* Midnight Club · visual layer, loaded after style.css */
+:root{color-scheme:dark;--gold:#f3cb82;--ink:#fbefdb;--line:#9f774a;--accent:#9f3029;--tint:#351714;--serif:Georgia,'Times New Roman',serif}
+[data-game=social],[data-kind=social]{--accent:#b83c37;--tint:#441411}
+[data-game=mind],[data-kind=mind]{--accent:#5368a4;--tint:#141e39}
+[data-game=quiz],[data-kind=quiz]{--accent:#207a62;--tint:#092c27}
+[data-game=reverse],[data-kind=reverse]{--accent:#b65e23;--tint:#391b0b}
+[data-game=number],[data-kind=number]{--accent:#257489;--tint:#082735}
+[data-game=egg]{--accent:#983849;--tint:#421327}
+body{background:radial-gradient(ellipse at 50% -8%,#f5ca8426,transparent 47%),radial-gradient(ellipse at 50% 20%,var(--tint),#100e0b 62%,#060807);background-attachment:fixed;color:var(--ink);font:16px/1.42 system-ui,sans-serif;text-align:center}
+main{position:relative}
+a,summary{color:var(--gold);text-underline-offset:4px}
+header{border-bottom:3px double var(--line);padding-bottom:10px}
+header a{text-decoration:none;font:700 20px var(--serif)}
+header span,.kicker,.columns{text-transform:uppercase;color:var(--gold);font-weight:700;font-size:.78rem;letter-spacing:.12em}
+.kicker{margin:14px 0}
+h1,h2,h3{font-family:var(--serif);line-height:1.12;text-wrap:balance;margin:.65em 0 .55em}
+h2{font-size:clamp(24px,6vw,32px)}
+h3{font-size:1.35em;color:var(--gold)}
+small{font-size:.88em;display:block;margin:.5em 0;color:#e7d4b8}
+label{text-align:left;margin:10px 0}
+button,.button,.file,select,input{padding:12px;border:1px solid var(--line);border-radius:6px;background:#100f0d;color:var(--ink);margin:6px 0;accent-color:var(--accent)}
+button,.button,.file{background:linear-gradient(170deg,#a53631,#67181b);border-color:#ce9d5d;box-shadow:0 4px 12px #0005,inset 0 1px #f1c78040;text-decoration:none;font-weight:700}
+button:active{filter:brightness(1.4)}
+button:disabled,select:disabled{opacity:.55}
+:focus-visible,.file:focus-within,.animals input:focus-visible+.avatar{outline:3px solid #ffe09b;outline-offset:3px}
+summary{padding:12px 0}
+.alt,.file{background:#191714}
+.panel,.program,.feature{padding:16px;margin:16px 0;background:linear-gradient(135deg,#27251ee8,#0d110fed);border:1px solid #96764d88;box-shadow:inset 0 0 40px #0004,0 10px 20px #0003}
+.panel p{margin:8px 0}.panel .kicker{margin:0}
+.home main{max-width:430px;padding-top:4vh}
+.home h1{font-size:clamp(50px,11vh,86px);letter-spacing:-.06em;line-height:.82;margin:.45em 0;color:#ffe2a2;text-shadow:0 3px #783c20,0 6px 15px #000}
+.home input{text-transform:uppercase;font:bold 26px var(--serif);text-align:center;letter-spacing:.3em}
+.faces{gap:0;margin:0 0 22px}.faces .avatar{width:74px}
+.faces .avatar:nth-child(2){background-position:33.333% 0;width:92px;z-index:1;margin:0 -10px}
+.faces .avatar:last-child{background-position:66.667% 0}
+.avatar{border:1px solid var(--gold);box-shadow:0 2px 8px #0007}
+.animals label{font-size:14px;gap:6px;margin:4px 0}
+.animals input:checked+.avatar{outline:3px solid var(--gold);outline-offset:3px}
+.animals input:checked~.avatar:after{content:'✓';background:var(--gold);color:black;position:absolute;bottom:24px;right:4px;width:20px;border-radius:50%}
+.cast{gap:10px;margin:14px 0}
+.cast .who{font-size:.91em;gap:6px}
+.program span{display:inline-block;margin:4px;padding:5px 10px;background:var(--tint);border-left:3px solid var(--accent)}
+.game{background:linear-gradient(100deg,var(--tint),#15120f);padding:0 8px;border-left:4px solid var(--accent);margin:6px 0}
+.game label{flex:1}.game input,.tags input{margin-right:8px}
+.tags{justify-content:start;gap:4px 16px}.tags label{margin:4px 0}
+#tools{font-size:14px}#tools label{margin:0}
+#tools select{padding:6px}
+#status{padding:12px;color:#ffcd99;background:#521f16;position:sticky;top:0;z-index:4}
+.feature{padding:28px 18px;font-size:1.13em}
+.feature h2,.final h2{color:var(--gold)}
+.choice{border:1px solid #c69967;background:linear-gradient(115deg,var(--tint),#191713);min-height:56px;margin:0;border-radius:4px}
+.choice>span:first-child{border-right:1px solid var(--line);padding:2px 14px 2px 4px;font-family:var(--serif);color:var(--gold)}
+.timer{margin:16px 0;font-weight:bold}
+#clock{font-variant-numeric:tabular-nums;background:#0a0b0b;border:1px solid var(--line);padding:6px}
+#clock.last{color:#ffb89f;border-color:#fc7856}
+#progress{margin:20px auto;font-size:.9em;width:100%;color:#dfceae}
+.bar{height:5px;background:#514332;margin:8px auto 16px;max-width:450px}
+.bar span{background:var(--gold);transition:width .25s}
+.answered{color:#a8ebc7}.pending{color:#f8d5b5}
+.host{border-top:1px solid var(--line);padding-top:8px;margin-top:16px}
+.reactions button{font-size:21px;padding:4px}
+.sent,.verdict{background:linear-gradient(118deg,#ffeabd,#e3ac5e);color:#29180f;padding:18px;border:4px double #4a2810;box-shadow:0 10px 44px #d1782a33;animation:arrive .42s ease-out both}
+.sent small,.verdict *{color:#29180f}
+.verdict .kicker{margin:4px}.verdict h3{margin:.24em 0;font-size:2em}
+.winners{font:bold 1.25em var(--serif);margin:18px 0}
+.winners .kicker{font:700 .8rem system-ui;margin:6px}
+.board{text-align:left;margin:16px 0}
+.row{border-bottom:1px solid #b78c4e55;padding:10px 2px;font-size:clamp(12px,3.5vw,16px);font-variant-numeric:tabular-nums}
+.row .who{gap:5px}.row .avatar{width:1.7em}
+.row strong,.gain,.move{color:var(--gold);text-align:right}
+.row small{margin:0}
+.lead{background:linear-gradient(90deg,#e9b05a25,transparent)}
+.columns{font-size:.72em;letter-spacing:0}
+.podium{gap:1em;font:bold 1.45em var(--serif);color:var(--gold)}
+.podium .who{animation:arrive .8s ease-out both}
+.podium .avatar{width:4.5em;box-shadow:0 0 30px #f5ae5155;border:4px double var(--gold)}
+.final .row{font-size:1em;animation:arrive .5s .55s both}
+.final .row:nth-child(2n){animation-delay:.7s}
+.final h3{font-size:1.6em}
+.card{font:54px/1.25 var(--serif);width:1.6em;color:#801e22;background:#fff4d9;margin:10px auto;border-radius:.1em;animation:deal .65s ease-out both}
+[data-game=egg] .choices{grid-template-columns:1fr 1fr;font-size:1.8em}
+.float{font-size:4vh;text-shadow:0 0 8px black;animation:fly 3s both}
+.tv{font-size:2.65vh;background:radial-gradient(ellipse at 50% 0%,#f5cb7b20,transparent 58%),radial-gradient(ellipse at center,var(--tint),#080807 77%)}
+.tv:before{content:'';position:fixed;inset:0;background:url(curtain.jpg) left/5% 100% no-repeat,url(curtain.jpg) right/5% 100% no-repeat;box-shadow:inset 0 0 8vh #000;pointer-events:none}
+.tv:after{content:'';position:fixed;inset:1.5vh 1vw;border:1px solid #c6975c88;pointer-events:none}
+.tv #tools{font-size:14px}
+.tv #tools button,.file{padding:7px 12px}
+.tv:not([data-phase=lobby]) #tools:not(:focus-within):not(:hover){opacity:0}
+.tv .kicker,.tv .winners .kicker{font:700 2.15vh system-ui;letter-spacing:.19em;margin:1.6vh 0}
+.tv h2{font:700 5.5vh/1.1 var(--serif);margin:1.5vh 0 3vh;text-shadow:0 3px 8px #000}
+.tv h2 strong{color:var(--gold);letter-spacing:.1em;font-size:1.75em}
+.tv[data-phase=lobby] .cast{gap:2vw;margin:3vh 0}
+.tv[data-phase=lobby] .who{flex-direction:column;font-size:3vh}
+.tv[data-phase=lobby] .avatar{width:10vh}
+.tv .program,.tv .feature{max-width:72vw;margin:3vh auto;padding:3vh}
+.tv .feature{font-size:3.8vh}
+.tv .timer{font-size:3.2vh;margin:1vh 0 3vh}
+.tv .choices{gap:1.5vh}
+.tv .choice{padding:1.5vh 2vw;font:700 3.6vh/1.15 var(--serif);min-height:9vh;box-shadow:0 6px 10px #0006;border:3px double #cfa360}
+.tv #progress{margin:2vh auto 0}
+.tv[data-phase=reveal] h2{font-size:4.4vh}
+.tv .verdict{padding:2.5vh 1vw}
+.tv .verdict h3{font-size:5.8vh}
+.tv .row{font-size:2.45vh;gap:.55vw;padding:1vh .5vw}
+.tv .columns{font-size:2vh}
+.tv .podium .avatar{width:14vh}
+.tv .final h2{margin-bottom:2vh}
+.tv .final h3{margin:1.5vh}
+.tv .card{font-size:20vh}
+@keyframes arrive{from{opacity:0;transform:translateY(12px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes deal{from{opacity:0;transform:translateY(-10vh) rotate(-15deg)}to{opacity:1;transform:rotate(4deg)}}
+@keyframes fly{0%{opacity:0}20%{opacity:1}100%{transform:translateY(-60vh);opacity:0}}
+@media(max-width:490px){.row .who{flex-direction:column;align-items:flex-start}.row{font-size:13px}.columns{font-size:11px}.actions button{padding:10px 5px}}
+.tv[data-phase=lobby] #app{padding-top:4vh}
+.tv:not([data-phase=lobby]) #tools{visibility:hidden}
+.tv .verdict small{font-size:.85em}
+.tv .cast .who b{max-width:14em}
+.tv .final .podium .who:only-child .avatar{width:17vh}
+.tv #sound-note{max-width:18vw;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.tv .final .podium .who{max-width:40%}
+.player .choice .who{overflow-wrap:anywhere}

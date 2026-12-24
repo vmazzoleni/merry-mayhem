@@ -1,2 +1,37 @@
-import {localQ,lang,titlesEN} from './i18n.js?v=71';
-import {build,score,titles} from './game.js?v=71';import {$,question,results,ranking,esc} from './ui.js?v=71';let language=lang(localStorage.getItem("mm-test-lang"));const select=document.createElement("select");select.innerHTML='<option value="it">IT</option><option value="en">EN</option>';select.value=language;document.getElementById("app").before(select);select.onchange=()=>{language=lang(select.value);localStorage.setItem("mm-test-lang",language);render()};let players=Object.fromEntries(['Vane','Luca','Marco','Giulia','Anna','Leo','Sara'].map((name,i)=>['p'+i,{name}])),ids=Object.keys(players),queue,index=0,scores={},streaks={};function start(){queue=build(Object.keys(titles).map(type=>({type,count:2})),['fun','deep','hot','shame'],players);index=0;scores={};streaks={};render()}function render(){let q=queue[index]&&localQ(queue[index],language);if(!q){$('app').innerHTML='<h2>Fine</h2>'+ranking(players,scores)+'<button id="again">Ricomincia</button>';$('again').onclick=start;return}$('app').innerHTML=`<p>${index+1}/${queue.length} · ${(language==='en'?titlesEN:titles)[q.type]}</p>${question(q)}${q.target==='p0'?'<p>Rispondi sinceramente</p>':''}${q.options?q.options.map((o,i)=>`<button data-i="${i}">${esc(o)}</button>`).join(''):'<input type="number" id="num"><button id="send">Invia</button>'}<button id="skip">Salta</button>`;document.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>reveal(Number(b.dataset.i)));if($('send'))$('send').onclick=()=>reveal(Number($('num').value));$('skip').onclick=()=>{index++;render()}}function reveal(v){let q=localQ(queue[index],language),a=Object.fromEntries(ids.map(i=>[i,q.options?Math.floor(Math.random()*q.options.length):Math.round(q.correct*(.5+Math.random()))]));a.p0=v;let r=score(q,a,ids,streaks);streaks=r.streaks;for(let i of ids)scores[i]=(scores[i]||0)+r.points[i];$('app').innerHTML=question(q)+results(q,r,players,language)+ranking(players,scores)+'<button id="next">Continua</button>';$('next').onclick=()=>{index++;render()}}start();
+// Local rehearsal. Same views, host and scoring as production, entirely in memory.
+export const uid='host',now=Date.now,serverTimestamp=now,room=(code,path)=>path;
+const data={meta:{host:uid},players:{}},listeners=new Map();
+const ids=['Luca','Mia','Leo','Sofia','Elia','Chiara'];
+ids.forEach((name,i)=>data.players['bot'+i]={name,avatar:i+1,role:i%4});
+const read=path=>path.split('/').reduce((o,k)=>o?.[k],data);
+const snap=p=>({val:()=>JSON.parse(JSON.stringify(read(p)??null)),exists:()=>read(p)!=null});
+export const get=async p=>snap(p);
+export function onValue(p,cb){
+ const token={p,cb};listeners.set(token,true);
+ queueMicrotask(()=>{if(listeners.has(token))cb(snap(p))});
+ return ()=>listeners.delete(token);
+}
+export async function set(p,v){
+ const path=p.split('/'),key=path.pop(),node=path.reduce((o,k)=>o[k]??={},data);
+ node[key]=JSON.parse(JSON.stringify(v));
+ for(const {p:k,cb} of listeners.keys())if(k===p||p.startsWith(k+'/')||k.startsWith(p+'/'))cb(snap(k));
+ if(p==='state')bots(v);
+}
+export const update=(p,v)=>set(p,{...read(p),...v});
+let last='';
+function bots(g){
+ const key=g.id+'/'+g.indexKey;
+ if(g.phase!=='question'||last===key)return;
+ last=key;
+ ids.forEach((_,i)=>{
+  const go=()=>{
+   const s=data.state;
+   if(s.phase!=='question'||s.id+'/'+s.indexKey!==key)return;
+   if(s.paused)return setTimeout(go,200);
+   if(now()>s.deadline)return;
+   const value=g.q.options?Math.floor(Math.random()*g.q.options.length):Math.round(data.private.queue[g.index].correct*(.6+.8*Math.random()));
+   set('answers/'+key+'/bot'+i,{value,at:now()});
+  };
+  setTimeout(go,450+i*520);
+ });
+}

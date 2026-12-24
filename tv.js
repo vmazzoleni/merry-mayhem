@@ -1,7 +1,44 @@
-import {room,onValue} from './firebase.js?v=71';import {$,esc,ranking,question,results,cast,standings,ballots,intro,progress,facts,program} from './ui.js?v=71';import {localQ,lang,tr} from './i18n.js?v=71';
-const code=(new URLSearchParams(location.search).get('room')||'').toUpperCase();let players={},g,last='';const app=$('app');
-const full=$('fullscreen');full.onclick=async()=>{try{const el=document.documentElement;const fn=el.requestFullscreen||el.webkitRequestFullscreen||el.webkitRequestFullScreen;if(!fn)throw Error();await fn.call(el)}catch(e){$('fullscreen-note').textContent='Fullscreen non disponibile / unavailable. Usa il menu del browser.'}};
-function render(){let l=lang(g?.lang),T=(a,b)=>tr(l,a,b),phase=g?.phase||'lobby';document.documentElement.lang=l;document.body.dataset.phase=phase;document.body.dataset.game=g?.q?.type||'';let q=g?.q?localQ(g.q,l):null;let html;if(phase==='lobby')html=`<div class="marquee">MERRY MAYHEM</div><div class="room-ticket"><span>${T('CODICE STANZA','ROOM CODE')}</span><h2>${esc(code)}</h2></div><p>${T('Entra dal telefono con questo codice','Join on your phone with this code')}</p>${cast(players)}${program(g,l)}`;else if(phase==='intro')html=intro(q,l);else if(phase==='facts')html=facts(q,l);else if(phase==='end')html=`<h2>${T('Classifica finale','Final leaderboard')}</h2>`+standings(players,g.scores,g.result,l);else {html=`<p class="round-progress">${g.index+1} / ${g.total}</p>${phase==='reveal'?`<div class="eyebrow">${esc(q.label)}</div>`:question(q)}`;if(phase==='reveal')html+=`<div class="reveal-layout"><div>${results(q,g.result,players,l)}</div><aside><h3>${T("Chi ha risposto cosa","Who answered what")}</h3>${ballots(q,g.result,players,l)}<h3>${T("Classifica","Leaderboard")}</h3>${standings(players,g.scores,g.result,l)}</aside></div>`;else html+=`<p id="clock"></p>${q.type==='reverse'?`<p>${T('Rispondi al contrario!','Answer the opposite!')}</p>`:''}<div class="options" data-count="${q.options?.length||0}">${(q.options||[]).map(o=>`<p>${esc(o)}</p>`).join('')}</div>${q.type==='number'?`<div class="estimate-stage">${T('Inserisci la stima sul telefono','Enter your estimate on your phone')}</div>`:''}`;}if(phase==='question')html+=progress(g,players,l);if(html!==last){app.innerHTML=html;last=html;} }
-if(/^[A-Z]{4}$/.test(code)){onValue(room(code,'meta'),s=>{$('status').textContent=s.exists()?'Room '+code:'Room not found'});onValue(room(code,'players'),s=>{players=s.val()||{};render()});onValue(room(code,'state'),s=>{g=s.val();render()});setInterval(()=>{if($('clock')&&g)$('clock').textContent=g.paused?tr(lang(g.lang),'In pausa','Paused'):Math.max(0,Math.ceil((g.deadline-Date.now())/1000))+' s'},250)}else $('status').textContent='Codice non valido / Invalid code';
-
-const seen={};const layer=document.createElement('div');layer.className='reaction-layer';document.body.append(layer);if(/^[A-Z]{4}$/.test(code))onValue(room(code,'reactions'),s=>{for(const [id,r] of Object.entries(s.val()||{})){if(seen[id]===r.at)continue;seen[id]=r.at;if(Date.now()-r.at>10000)continue;const e=document.createElement('div');e.className='floating-reaction';e.textContent=r.emoji+' '+(players[id]?.name||'');e.style.left=(10+Math.random()*70)+'%';layer.append(e);setTimeout(()=>e.remove(),3500)}});
+import {room,onValue,now} from './firebase.js?v=72';
+import {$,cast,program,progress,stage,tick,fit} from './ui.js?v=72';
+import {soundtrack} from './sound.js?v=72';
+import {lang,tr} from './i18n.js?v=72';
+const code=(new URLSearchParams(location.search).get('room')||'').toUpperCase();
+const app=$('app'),say=m=>$('status').textContent=m;
+let g={phase:'lobby'},players={},key='',l='it';
+$('tools').innerHTML='<div id="sound"></div><button id="full">⛶ Fullscreen</button>';
+$('full').onclick=async()=>{
+ try{const el=document.documentElement;await (el.requestFullscreen||el.webkitRequestFullscreen||el.webkitRequestFullScreen).call(el)}
+ catch{say('Usa il menu del browser / Use the browser menu')}
+};
+const music=soundtrack($('sound'),now);
+function draw(){
+ l=lang(g.lang);document.documentElement.lang=l;
+ document.body.dataset.phase=g.phase;document.body.dataset.game=g.q?.type||'';
+ const k=[g.id,g.indexKey,g.phase,l].join('/');
+ if(g.phase==='lobby'){
+  app.innerHTML=`<div class="kicker">✦ Merry Mayhem · 7.2 ✦</div><h2>${tr(l,'Stanza','Room')} <strong>${code}</strong></h2>${cast(players,l)}${program(g,l)}`;
+ }else if(key!==k)app.innerHTML=stage(g,l);
+ key=k;
+ if($('progress'))$('progress').innerHTML=progress(g,g.cast,l);
+ tick(g,l,now());music.update(g);fit();
+}
+if(!/^[A-Z]{4}$/.test(code))say('Codice non valido / Invalid code');
+else{
+ const watch=(p,fn)=>onValue(room(code,p),s=>fn(s.val()),e=>say(e.message));
+ watch('meta',v=>say(v?'':'Stanza inesistente / Room not found'));
+ watch('players',v=>{players=v||{};if(g.phase==='lobby')draw()});
+ watch('audio',v=>music.settings(v||{}));
+ watch('state',v=>{g=v||{phase:'lobby'};draw()});
+ const seen={};
+ watch('reactions',v=>{
+  for(const [id,r] of Object.entries(v||{})){
+   if(seen[id]===r.at||now()-r.at>5000)continue;
+   seen[id]=r.at;
+   const node=document.createElement('div');node.className='float';
+   node.textContent=r.emoji+' '+(players[id]?.name||'');node.style.left=(10+60*Math.random())+'%';
+   document.body.append(node);setTimeout(()=>node.remove(),3200);
+  }
+ });
+ setInterval(()=>{tick(g,l,now());music.update(g)},100);
+ window.addEventListener('resize',fit);
+}

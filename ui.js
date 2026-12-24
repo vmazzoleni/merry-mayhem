@@ -1,14 +1,107 @@
-export const $=id=>document.getElementById(id);export const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export function ranking(players,scores={}){return '<ol class="ranking">'+Object.entries(players).sort((a,b)=>(scores[b[0]]||0)-(scores[a[0]]||0)).map(([id,p])=>`<li><span>${esc(p.name)}</span><strong>${scores[id]||0}</strong></li>`).join('')+'</ol>'}
-export function question(q){return `<div class="eyebrow">${esc(q.label||'')}</div><h2>${esc(q.text)}</h2>`}
-export function cast(players){return `<div class="cast">${Object.values(players).map(p=>`<div class="guest"><b>${esc(p.name.slice(0,1).toUpperCase())}</b><span>${esc(p.name)}</span></div>`).join('')}</div>`}
-export function results(q,r,players,l='it'){if(!r)return '';const en=l==='en',w=r.winners||[],counts=r.counts||[],total=counts.reduce((a,b)=>a+b,0);if(['quiz','reverse','number','mind'].includes(q.type)){let value=q.type==='number'?q.correct:q.options?.[q.type==='mind'?w[0]:q.correct];return `<div class="verdict"><div class="eyebrow">${q.type==='mind'?(en?'THE REAL ANSWER':'LA VERA RISPOSTA'):(en?'CORRECT ANSWER':'RISPOSTA CORRETTA')}</div><div class="seal">${value==null?'?':'✓'}</div><h3>${esc(value??(en?'No answer':'Nessuna risposta'))}</h3><p>${q.type==='number'?esc(w.map(i=>players[i]?.name).filter(Boolean).join(', ')):`${counts[q.type==='mind'?w[0]:q.correct]||0} / ${total} ${en?'votes':'voti'}`}</p></div>`}return `<div class="verdict social-verdict"><div class="eyebrow">${en?'THE VERDICT':'IL VERDETTO'}</div><h3>${esc(w.map(i=>q.options[i]).join(' · ')||(en?'No votes':'Nessun voto'))}</h3></div><div class="results vote-bars">${(q.options||[]).map((o,i)=>{let n=counts[i]||0,p=total?Math.round(n/total*100):0;return `<div class="result ${w.includes(i)?'winner':''}"><span>${esc(o)}</span><div class="track"><i style="width:${p}%"></i></div><strong>${p}%</strong></div>`}).join('')}</div>`}
-
-export function standings(players,scores={},r={},l='it'){const order=o=>Object.keys(players).sort((a,b)=>(o[b]||0)-(o[a]||0)||a.localeCompare(b));let before=order(r?.previousScores||{}),after=order(scores);return `<ol class="ranking standings">${after.map((id,i)=>{let d=before.indexOf(id)-i,pts=r?.points?.[id]||0;return `<li><span>${esc(players[id].name)}</span><small class="gain">+${pts}</small><strong>${scores[id]||0}</strong><small class="movement ${d>0?'up':d<0?'down':''}">${d>0?'▲ '+d:d<0?'▼ '+(-d):'='}</small></li>`}).join('')}</ol>`}
-export function ballots(q,r,players,l){if(!r?.ballots)return '';return `<div class="ballots">${Object.entries(r.ballots).map(([id,v])=>`<div><b>${esc(players[id]?.name||'')}</b><span>${esc(q.options?.[v]??v)}</span><strong>+${r?.points?.[id]||0}${Object.values(r.fastest||{}).includes(id)?" ⚡":""}</strong></div>`).join('')}</div>`}
-export function progress(g,players,l){let ids=Object.values(g.roster||{}),done=Object.values(g.responded||{}),en=l==='en';return `<div class="answer-progress"><strong>${done.length}/${ids.length} ${en?'answered':'risposte'}</strong><div class="track"><i style="width:${ids.length?done.length/ids.length*100:0}%"></i></div><small>${en?'Waiting for':'In attesa di'}: ${esc(ids.filter(i=>!done.includes(i)).map(i=>players[i]?.name||'?').join(', ')||'✓')}</small></div>`}
-const rules={social:['Vota la risposta che pensi sarà più popolare. +100 se scegli una delle risposte più votate.','Predict the most popular answer. +100 for choosing a winning option.'],mind:['Il protagonista risponde sinceramente. Gli altri indovinano la sua scelta: +100.','The featured player answers honestly. Others guess their choice: +100.'],reverse:['Rispondi al contrario! Ogni risposta giusta consecutiva aumenta il premio di 100 punti. Bonus velocità +25.','Answer the opposite! Each consecutive correct answer increases the reward by 100 points. Speed bonus +25.'],number:['Inserisci una stima. Chi si avvicina di più guadagna 100 punti.','Enter an estimate. Closest guesses earn 100 points.'],quiz:['Scegli la risposta corretta: +100. Il primo a indovinare riceve altri 25 punti.','Choose the correct answer: +100. Fastest correct answer earns 25 extra.']};
-export function intro(q,l){return `<div class="round-intro"><div class="eyebrow">${l==='en'?'HOW TO PLAY':'COME SI GIOCA'}</div><h2>${esc(q.label)}</h2><p>${esc(rules[q.type]?.[l==='en'?1:0])}</p></div>`}
-const names={social:['Plot Twist','Plot Twist'],mind:['Read My Mind','Read My Mind'],reverse:['Al contrario','The Opposite'],number:['Quanto sarà?','How Much?'],quiz:['Cultura generale','General Knowledge']};
-export function program(g,l){let en=l==='en',p=Object.values(g?.plan||{});return p.length?`<section class="program"><h3>${en?'Tonight’s lineup':'Programma della serata'}</h3>${p.map((x,i)=>`<span>${i+1}. ${esc(names[x.type]?.[en?1:0])} · ${x.count}</span>`).join('')}<small>${esc(Object.values(g.cats||{}).map(c=>({fun:en?'Silly':'Demenziale',deep:en?'Psychological':'Psicologica',hot:'After Dark',shame:en?'No Filter':'Senza filtri'}[c]||c)).join(' · '))}</small></section>`:''}
-export function facts(q,l){let en=l==='en',value=q.type==='number'?q.correct:q.options?.[q.correct],topic=q.type==='reverse'?q.text:String(value);return `<section class="fact-stage"><div class="eyebrow">FACTS / WIKI</div><h2>${esc(q.text)}</h2><div class="verdict"><h3>${esc(value)}</h3></div><p>${esc(q.type==='reverse'?(en?'The statement is '+(q.correct===1?'true':'false')+'. The game asks for the opposite.':'L’affermazione è '+(q.correct===1?'vera':'falsa')+'. Il gioco richiede il contrario.'):(en?'Explore the topic and its background.':'Approfondisci il tema e il suo contesto.'))}</p><a target="_blank" rel="noopener" href="https://${en?'en':'it'}.wikipedia.org/w/index.php?search=${encodeURIComponent(topic)}">Wikipedia ↗</a></section>`}
+import {titles} from './game.js?v=72';
+import {tr,titlesEN,localQ} from './i18n.js?v=72';
+import {animals} from './roles.js?v=72';
+export const $=id=>document.getElementById(id);
+export const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export const vals=o=>Object.values(o||{});
+export const title=(k,l)=>k==='egg'?'Midnight Bonus':(l==='en'?titlesEN:titles)[k];
+export const modes={casual:'Casual',classic:'Classic',hard:'Hardcore'};
+export const cats={fun:['Commedia','Comedy'],deep:['Segreti','Secrets'],hot:['After Dark','After Dark'],shame:['Senza filtri','No Filter']};
+export function avatar(p,l='it'){
+ const n=animals[p?.avatar]?p.avatar:0;
+ return `<span class="avatar" role="img" aria-label="${animals[n][+(l==='en')]}" style="background-position:${n%4*100/3}% ${Math.floor(n/4)*50}%"></span>`;
+}
+export const person=(p,l)=>`<span class="who">${avatar(p,l)}<b>${esc(p?.name||'?')}</b></span>`;
+export const cast=(players,l)=>`<div class="cast">${vals(players).map(p=>person(p,l)).join('')}</div>`;
+const rules={
+ social:['Vota come pensi voterà il gruppo. +100 se scegli una delle risposte più popolari.','Predict the group vote. +100 for picking any top answer.'],
+ mind:['Chi è di scena risponde sinceramente. Gli altri guadagnano 100 punti se indovinano la sua risposta.','The featured player answers honestly. Everyone else gets 100 points for guessing their choice.'],
+ reverse:['Scegli il contrario della verità. Ogni risposta giusta di fila vale 100 punti in più. Un errore azzera la serie.','Choose the opposite of the truth. Each consecutive hit is worth 100 more. A miss resets the streak.'],
+ number:['Scrivi una stima. Chi si avvicina di più vince 100 punti, anche a pari merito.','Type an estimate. The closest guesses earn 100 points. Ties count.'],
+ quiz:['Scegli la risposta esatta per guadagnare 100 punti.','Choose the right answer for 100 points.']
+};
+export function speed(mode,l){
+ const T=(a,b)=>tr(l,a,b);
+ return mode==='casual'?T('La velocità non conta.','Speed does not affect points.'):
+ T('Prima risposta giusta +25.','First correct answer +25.')+(mode==='hard'?T(' Ultima giusta −25, solo con almeno due risposte giuste e senza parità in coda.',' Last correct −25, only with two or more correct answers and no tie for last.'):'');
+}
+export function program(g,l){
+ const T=(a,b)=>tr(l,a,b);
+ return `<div class="program"><div class="kicker">${modes[g.mode]} · ${g.seconds} s ${g.bonus?' · ✦ Bonus':''}</div>
+ ${vals(g.plan).map((p,i)=>`<span data-kind="${esc(p.type)}">${i+1}. ${title(p.type,l)} × ${+p.count}</span>`).join('')||T('Scegli i giochi dal telefono host','Pick games on the host phone')}
+ <small>${vals(g.cats).map(k=>cats[k]?.[+(l==='en')]).join(' · ')}</small></div>`;
+}
+export function progress(g,players,l){
+ const ids=vals(g.roster),done=vals(g.responded);
+ return `<b>${done.length} / ${ids.length} ${tr(l,'risposte','answered')}</b><div class="bar"><span style="width:${done.length*100/ids.length}%"></span></div>
+ <div class="cast">${ids.map(i=>`<span class="${done.includes(i)?'answered':'pending'}">${done.includes(i)?'✓':'…'} ${person(players[i],l)}</span>`).join('')}</div>`;
+}
+const rank=(ids,s,i)=>1+ids.filter(x=>(s?.[x]||0)>(s?.[i]||0)).length;
+const signed=n=>n>0?'+'+n:String(n);
+function board(g,q,l,final){
+ const T=(a,b)=>tr(l,a,b),p=g.cast,s=g.scores||{},r=g.result||{},ids=vals(g.roster).sort((a,b)=>(s[b]||0)-(s[a]||0));
+ const records=ids.map(i=>{
+  const place=rank(ids,s,i),d=rank(ids,r.previousScores,i)-place,v=r.ballots?.[i];
+  const pts=r.points?.[i]||0,bonus=vals(r.fastest).includes(i)?'⚡':vals(r.slowest).includes(i)?'−25':'';
+  return `<div class="row ${place===1?'lead':''}"><b>${place}.</b>${person(p[i],l)}
+  ${final?'':`<span>${v==null?'—':esc(q.options?.[v]??v)}</span><b class="gain">${signed(pts)} <small>${bonus}</small></b>`}
+  <strong>${s[i]||0}</strong>${final?'':`<span class="move">${d>0?'▲'+d:d<0?'▼'+(-d):'–'}</span>`}</div>`;
+ }).join('');
+ if(final){
+  const winners=ids.filter(i=>rank(ids,s,i)===1&&s[i]>0);
+  return `<div class="final"><div class="kicker">✦ ${T('Gran finale','Grand finale')} ✦</div>
+  <h2>${winners.length>1?T('Vittoria a pari merito','Joint winners'):winners.length?T('Vince la serata','Tonight’s winner'):T('Nessun punto assegnato','No points scored')}</h2>
+  <div class="podium">${winners.map(i=>person(p[i],l)).join('')}</div>
+  ${winners.length?`<h3>${s[winners[0]]} ${T('punti','points')}</h3>`:''}<div class="board">${records}</div></div>`;
+ }
+ return `<div class="board"><div class="row columns"><b>#</b><span>${T('Nome','Name')}</span><span>${T('Risposta','Answer')}</span><span>${T('Punti','Gain')}</span><span>Tot.</span><span>±</span></div>${records}</div>`;
+}
+function reveal(g,q,l,uid){
+ const T=(a,b)=>tr(l,a,b),r=g.result,w=vals(r.winners),a=vals(r.ballots);
+ const val=q.type==='number'?q.correct:w.map(i=>q.options[i]).join(' · ')||T('Nessun voto','No votes');
+ const best=Math.max(0,...vals(r.points)),leaders=vals(g.roster).filter(i=>best&&r.points[i]===best);
+ const label=q.type==='social'?T('Il voto del tavolo','The table voted'):q.type==='mind'?T('Scelta del protagonista','Their choice'):q.type==='reverse'?T('Risposta da dare','Play the opposite'):T('Risposta esatta','Correct answer');
+ const top=Math.max(0,...vals(g.roundSummary));
+ const round=top&&q.type!=='egg'?'<div class="round-win">'+T('Round vinto da ','Round won by ')+vals(g.roster).filter(i=>g.roundSummary[i]===top).map(i=>esc(g.cast[i].name)).join(' · ')+' · +'+top+'</div>':'';
+ const freq=q.type==='social'&&a.length?`<small>${w.map(i=>esc(q.options[i])+' '+Math.round(r.counts[i]*100/a.length)+'%').join(' · ')}</small>`:'';
+ return `<div class="split"><div><div class="verdict"><div class="kicker">${label}</div><h3>${esc(val)}</h3>${freq}
+ ${q.type==='reverse'?T('Nella realtà è ','Actually ')+esc(q.options[1-q.correct]):''}</div>
+ <div class="winners"><div class="kicker">${T('Vince la mano','Hand winners')} · +${best}</div>${leaders.map(i=>esc(g.cast[i].name)).join(' · ')||T('Nessuno','Nobody')}</div>${round}
+ ${uid&&r.points?.[uid]!=null?`<p>${T('Tu','You')} · ${signed(r.points[uid])} ${T('punti','points')} · ${g.scores[uid]} tot.</p>`:''}
+ ${vals(r.fastest).length?`<small>⚡ +25 ${T('già inclusi','included')} ${vals(r.slowest).length?T(' · Anche il −25 è già incluso',' · −25 also included'):''}</small>`:''}
+ </div>${board(g,q,l,false)}</div>`;
+}
+export function stage(g,l,uid,answer,demo=false){
+ const T=(a,b)=>tr(l,a,b),q=localQ(g.q,l),k=q.type,tv=!uid;
+ const head=`<div class="kicker">${title(k,l)} ${k==='egg'?'· +50':' · '+(g.index+1)+' / '+g.total}</div>`;
+ if(g.phase==='end')return board(g,q,l,true);
+ if(g.phase==='intro')return `<div class="feature"><div class="kicker">${T('Come si gioca','How to play')} · ${modes[g.mode]}</div><h2>${title(k,l)}</h2><p>${rules[k][+(l==='en')]}</p>
+ ${['reverse','quiz'].includes(k)?`<p>${speed(g.mode,l)}</p>`:''}${g.bonus?`<small>✦ ${T('Se compare una carta sulla TV, tocca il seme sul telefono per 50 punti.','If a card appears on TV, tap its suit on your phone for 50 points.')}</small>`:''}</div>`;
+ const heading=head+`<h2>${esc(q.text)}</h2>`;
+ if(g.phase==='facts'){
+  const topic=k==='quiz'?q.options[q.correct]:q.text;
+  return heading+`<div class="feature"><h3>${k==='reverse'?T('Nella realtà · ','In fact · ')+q.options[1-q.correct]:esc(q.options?.[q.correct]??q.correct)}</h3><a target="_blank" rel="noopener" href="https://${l}.wikipedia.org/w/index.php?search=${encodeURIComponent(topic)}">Wikipedia ↗</a></div>`;
+ }
+ if(g.phase==='reveal')return heading+reveal(g,q,l,uid);
+ const msg=k==='reverse'?T('Rispondi al contrario!','Answer the opposite!'):k==='mind'?(uid===q.target?T('Rispondi sinceramente','Answer honestly'):T('Indovina la scelta di ','Guess the choice of ')+esc(g.cast[q.target].name)):'';
+ let choices='';
+ if(k==='egg'&&(tv||demo))choices=`<div class="card">${q.options[g.suit]}</div>`;
+ if(uid&&!vals(g.roster).includes(uid))choices+=T('Giocherai dalla prossima partita','You can play in the next game');
+ else if(answer!=null)choices+=`<div class="sent">✓ ${esc(q.options?.[answer]??answer)}<small>${T('Risposta registrata','Answer recorded')}</small></div>`;
+ else if(k==='egg'&&tv){}
+ else if(q.options)choices+=`<div class="choices">${q.options.map((o,i)=>`<${tv?'div':'button'} class="choice" data-answer="${i}"><span>${String.fromCharCode(65+i)}</span>${q.people?person(g.cast[q.people[i]],l):esc(o)}</${tv?'div':'button'}>`).join('')}</div>`;
+ else choices+=tv?T('Invia la stima dal telefono','Enter your guess on your phone'):`<form id="numeric"><label>${T('La tua stima','Your estimate')}<input id="estimate" required inputmode="decimal" autocomplete="off"></label><button>${T('Invia','Send')}</button></form>`;
+ return heading+`<div class="timer"><span id="clock"></span> ${msg}</div>${choices}<div id="progress"></div>`;
+}
+export function tick(g,l,now){
+ if(!$('clock')||g.phase!=='question')return;
+ const left=Math.max(0,Math.ceil((g.paused?g.remaining:g.deadline-now)/1000));
+ $('clock').textContent=g.paused?tr(l,'Pausa','Paused'):left+' s';
+ $('clock').classList.toggle('last',left<=5);
+ document.querySelectorAll('button.choice,#numeric button').forEach(b=>b.disabled=g.paused||!left);
+}
+export function fit(){
+ const box=$('app');
+ box.style.transform='';
+ if(box.scrollHeight>box.clientHeight)box.style.transform='scale('+Math.min(1,box.clientHeight/box.scrollHeight)+')';
+}

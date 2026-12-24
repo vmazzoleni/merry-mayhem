@@ -1,6 +1,89 @@
-import {socialEN,mindEN,quizEN,reverseEN,numberEN} from './questions-en.js?v=71';
-import {social,mind,quiz,reverse,number,titles} from './questions.js?v=71';
+import {socialEN,mindEN,quizEN,reverseEN,numberEN} from './questions-en.js?v=72';
+import {social,mind,quiz,reverse,number,titles} from './questions.js?v=72';
+import {scene} from './roles.js?v=72';
 export {titles};
-export const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-export function build(plan,cats,players){let ids=Object.keys(players),out=[];if(!ids.length)throw Error('Nessun giocatore');for(const {type,count} of plan){let pool={social,mind,quiz,reverse,number}[type];if(['social','mind'].includes(type))pool=pool.filter(x=>cats.includes(x[0]));if(!pool.length)throw Error('Nessuna domanda per la categoria');if(count>pool.length)throw Error(`${titles[type]}: massimo ${pool.length} domande con queste categorie`);for(const x of shuffle(pool).slice(0,count)){let [a,b]=shuffle(ids);b=b||a;let fmt=s=>s.replaceAll('{a}',players[a].name).replaceAll('{b}',players[b].name);let q={type};if(type==='social'||type==='mind'){q.text=fmt(x[1]);q.options=x[2]?x[2].map(fmt):ids.map(i=>players[i].name);if(type==='mind')q.target=a;}else if(type==='quiz'){q.text=x[0];q.options=x[1];q.correct=x[2]}else if(type==='reverse'){q.text=x[0];q.options=['Vero','Falso'];q.correct=x[1]?1:0}else{q.text=x[0];q.correct=x[1]}let k={social,mind,quiz,reverse,number}[type].indexOf(x), en={social:socialEN,mind:mindEN,quiz:quizEN,reverse:reverseEN,number:numberEN}[type][k];q.textEN=fmt(Array.isArray(en)?en[0]:en);if(q.options)q.optionsEN=type==='reverse'?['True','False']:en[1]?en[1].map(fmt):q.options;out.push(q)}}return out}
-export function score(q,answers,ids,streaks={},times={}){let valid=ids.filter(i=>Object.prototype.hasOwnProperty.call(answers,i)&&Number.isFinite(answers[i])&&(!q.options||(Number.isInteger(answers[i])&&answers[i]>=0&&answers[i]<q.options.length))),points={},next={...streaks},counts=(q.options||[]).map((_,j)=>valid.filter(i=>answers[i]===j).length),winners=[];if(q.type==='social'&&valid.length)winners=counts.map((n,j)=>n===Math.max(...counts)?j:-1).filter(j=>j>=0);if(q.type==='mind'&&valid.includes(q.target))winners=[answers[q.target]];if(q.type==='quiz'||q.type==='reverse')winners=[q.correct];if(q.type==='number'&&valid.length){let d=Math.min(...valid.map(i=>Math.abs(answers[i]-q.correct)));winners=valid.filter(i=>Math.abs(answers[i]-q.correct)===d)}for(let i of ids){let ok=valid.includes(i)&&(q.type==='number'?winners.includes(i):winners.includes(answers[i]));if(q.type==='mind'&&i===q.target)ok=false;if(q.type==='reverse'){next[i]=ok?(next[i]||0)+1:0;points[i]=ok?100*next[i]:0}else points[i]=ok?100:0}let fastest=[];if(['quiz','reverse'].includes(q.type)){let eligible=valid.filter(i=>points[i]>0&&Number.isFinite(times[i]));let first=Math.min(...eligible.map(i=>times[i]));fastest=eligible.filter(i=>times[i]===first);fastest.forEach(i=>points[i]+=25)}return {points,streaks:next,counts,winners,fastest}}
+export const shuffle=a=>{
+  a=[...a];
+  for(let i=a.length-1;i>0;i--){
+    let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+};
+const banks={social,mind,quiz,reverse,number};
+const english={social:socialEN,mind:mindEN,quiz:quizEN,reverse:reverseEN,number:numberEN};
+export const available=(type,cats)=>banks[type].filter(x=>!['social','mind'].includes(type)||cats.includes(x[0]));
+export function build(plan,cats,players){
+ const ids=Object.keys(players),out=[];
+ if(ids.length<2)throw Error('Servono due giocatori / Two players needed');
+ for(const {type,count} of plan){
+  const pool=shuffle(available(type,cats)),cast=shuffle(ids),themes=shuffle(cats);
+  if(!Number.isInteger(count)||count<1||count>pool.length)throw Error(titles[type]+' · max '+pool.length);
+  for(let n=0;n<count;n++){
+   const x=pool[n],en=english[type][banks[type].indexOf(x)];
+   const a=cast[n%ids.length], b=cast[(n+1)%ids.length];
+   const fmt=s=>s.replace(/\{([ab])\}/g,(_,k)=>players[k==='a'?a:b].name);
+   let q={type};
+   if(type==='social'&&n%2===0&&n/2<themes.length){
+    q=scene(themes[n/2],a,b,players,n/2);
+   }else if(type==='social'||type==='mind'){
+    q.text=fmt(x[1]);q.textEN=fmt(en[0]);
+    q.options=x[2]?x[2].map(fmt):ids.map(i=>players[i].name);
+    q.optionsEN=en[1]?en[1].map(fmt):q.options;
+    if(!x[2])q.people=ids;
+    if(type==='mind')q.target=a;
+   }else{
+    q.text=x[0];q.textEN=Array.isArray(en)?en[0]:en;
+    if(type==='quiz'){
+     const order=shuffle(x[1].map((_,i)=>i));
+     q.options=order.map(i=>x[1][i]);q.optionsEN=order.map(i=>en[1][i]);q.correct=order.indexOf(x[2]);
+    }else if(type==='reverse'){
+     q.options=['Vero','Falso'];q.optionsEN=['True','False'];q.correct=x[1]?1:0;
+    }else q.correct=x[1];
+   }
+   out.push(q);
+  }
+ }
+ return out;
+}
+export const validChoice=(q,v)=>Number.isFinite(v)&&Math.abs(v)<=1e12&&(!q.options||(Number.isInteger(v)&&v>=0&&v<q.options.length));
+export function score(q,answers,ids,streaks={},times={},mode='classic'){
+ const valid=ids.filter(i=>validChoice(q,answers[i]));
+ const points={},next={...streaks},counts=(q.options||[]).map((_,j)=>valid.filter(i=>answers[i]===j).length);
+ let winners=[],fastest=[],slowest=[];
+ if(q.type==='social'&&valid.length)winners=counts.flatMap((n,j)=>n===Math.max(...counts)?[j]:[]);
+ if(q.type==='mind'&&valid.includes(q.target))winners=[answers[q.target]];
+ if(['quiz','reverse','egg'].includes(q.type))winners=[q.correct];
+ if(q.type==='number'&&valid.length){
+  const distance=i=>Math.abs(answers[i]-q.correct),d=Math.min(...valid.map(distance));
+  winners=valid.filter(i=>distance(i)===d);
+ }
+ for(const i of ids){
+  const ok=valid.includes(i)&&(q.type==='number'?winners.includes(i):winners.includes(answers[i]))&&i!==q.target;
+  if(q.type==='reverse')next[i]=ok?(next[i]||0)+1:0;
+  points[i]=ok?(q.type==='egg'?50:q.type==='reverse'?100*next[i]:100):0;
+ }
+ if(mode!=='casual'&&['quiz','reverse'].includes(q.type)){
+  const eligible=valid.filter(i=>points[i]>0&&Number.isFinite(times[i]));
+  const first=Math.min(...eligible.map(i=>times[i])),last=Math.max(...eligible.map(i=>times[i]));
+  fastest=eligible.filter(i=>times[i]===first);
+  fastest.forEach(i=>points[i]+=25);
+  const tail=eligible.filter(i=>times[i]===last);
+  if(mode==='hard'&&last>first&&tail.length===1){
+   slowest=tail;points[tail[0]]-=25;
+  }
+ }
+ return {points,streaks:next,counts,winners,fastest,slowest};
+}
+export function resolve(g,q,raw){
+ const ids=Object.values(g.roster),a={},times={};
+ for(const id of ids){
+  const v=raw[id];
+  if(v&&validChoice(q,v.value)&&v.at<=g.deadline){a[id]=v.value;times[id]=v.at}
+ }
+ const result=score(q,a,ids,g.streaks,times,g.mode);
+ result.ballots=a;result.previousScores=g.scores||{};
+ const scores={...g.scores};
+ for(const i of ids)scores[i]=(scores[i]||0)+result.points[i];
+ return {...g,phase:'reveal',q,result,scores,streaks:result.streaks,paused:false};
+}
+export const egg=()=>({type:'egg',text:'Quale seme è apparso sulla TV?',textEN:'Which suit appeared on TV?',options:['♠','♥','♦','♣'],optionsEN:['♠','♥','♦','♣'],correct:Math.floor(Math.random()*4)});

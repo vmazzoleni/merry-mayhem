@@ -1,19 +1,248 @@
-import {lang,localQ,tr,titlesEN} from './i18n.js?v=71';
-import {uid,room,get,set,update,onValue,runTransaction,serverTimestamp} from './firebase.js?v=71';import {build,score,titles} from './game.js?v=71';import {$,esc,ranking,question,results,ballots,intro,progress,facts,program} from './ui.js?v=71';
-const params=new URLSearchParams(location.search),app=$('app'),status=$('status');let code=(params.get('room')||'').toUpperCase(),state,host=false,me,queue=[],busy=false,answerOff,answers={},timer,plan=[],cats=['fun','deep','hot','shame'],seconds=20;let personal=localStorage.getItem('mm-language')||'auto',roomLang='it';const L=()=>personal==='auto'?roomLang:lang(personal);const T=(it,en)=>tr(L(),it,en);const say=t=>status.textContent=t;const act=fn=>async()=>{if(busy)return;busy=true;try{await fn()}catch(e){say(e.message)}finally{busy=false}};const bind=(id,fn)=>{if($(id))$(id).onclick=act(fn)};const publicQ=q=>{let {correct,...rest}=q;return {...rest,label:titles[q.type]}};const write=s=>set(room(code,'state'),{...s,lang:roomLang});const share=()=>new URL(`player.html?room=${code}`,location.href).href;
-async function create(){for(let i=0;i<12;i++){let c=Array.from(crypto.getRandomValues(new Uint8Array(4)),x=>'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[x%26]).join('');try{let r=await runTransaction(room(c,'meta'),v=>v===null?{host:uid}:undefined);if(r.committed){location.replace(`player.html?room=${c}`);return}}catch(e){if(i===11)throw e}}throw Error('Impossibile creare stanza')}
-function joinForm(){app.innerHTML='<form id="join"><label>Nome<input id="name" maxlength="16" required autocomplete="nickname"></label><button>Entra</button></form>';if(host){$('name').value='Vane';$('name').readOnly=true;}$('join').onsubmit=async e=>{e.preventDefault();try{let name=$('name').value.trim();if(!name)return;if(host)name='Vane';else if(name.toLowerCase()==='vane')throw Error('Vane è il nome riservato a chi crea la stanza');await set(room(code,`players/${uid}`),{name});location.reload()}catch(e){say(e.message)}}}
-function lobby(){say(T("Lobby","Lobby"));let players=state.players||{};app.innerHTML=`<div class="panel"><h2>${T("Stanza","Room")} ${code}</h2><p>${Object.keys(players).length} giocatori</p>${ranking(players)}<button id="share">Invita su WhatsApp</button><input id="link" readonly value="${esc(share())}"><p>TV: apri il sito e inserisci ${code}</p></div>`;bind('share',async()=>{if(navigator.share){await navigator.share({text:'Entra in Merry Mayhem!',url:share()})}else location.href='https://wa.me/?text='+encodeURIComponent(share())});if(!host)return;app.insertAdjacentHTML('beforeend',`<section class="host-controls"><h2>Impostazioni</h2><p>Seleziona nell’ordine desiderato.</p>${Object.entries(titles).map(([id,t])=>`<div class="panel game-card" data-kind="${id}"><label><input type="checkbox" data-game="${id}" ${plan.some(p=>p.type===id)?'checked':''}> ${esc(L()==='en'?titlesEN[id]:t)} <span>${plan.findIndex(p=>p.type===id)+1||''}</span></label><label>Domande<input type="number" min="1" max="20" data-count="${id}" value="${plan.find(p=>p.type===id)?.count||5}"></label></div>`).join('')}<p>Categorie sociali</p>${[['fun','Demenziale'],['deep','Psicologica'],['hot','After Dark'],['shame','Senza filtri']].map(([id,t])=>`<label><input type="checkbox" data-cat="${id}" ${cats.includes(id)?'checked':''}> ${t}</label>`).join('')}<label>Secondi per risposta<input id="seconds" type="number" min="5" max="120" value="${seconds}"></label><button id="start">Inizia partita</button></section>`);app.querySelectorAll('[data-game]').forEach(el=>el.onchange=()=>{let type=el.dataset.game;plan=el.checked?[...plan,{type,count:Number(app.querySelector(`[data-count="${type}"]`).value)}]:plan.filter(p=>p.type!==type);publishPlan();render()});app.querySelectorAll('[data-count]').forEach(el=>el.onchange=()=>{let p=plan.find(p=>p.type===el.dataset.count);if(p)p.count=Math.max(1,Math.min(20,Number(el.value)||1));publishPlan()});app.querySelectorAll('[data-cat]').forEach(el=>el.onchange=()=>{cats=Array.from(app.querySelectorAll('[data-cat]:checked'),e=>e.dataset.cat);publishPlan()});$('seconds').onchange=e=>seconds=Math.max(5,Math.min(120,Number(e.target.value)||20));bind('start',start)}
-async function start(){if(!plan.length)throw Error('Seleziona almeno un gioco');let players=state.players||{};if(Object.keys(players).length<2)throw Error('Servono almeno due giocatori (usa Test locale per provare da sola)');queue=build(plan,cats,players);let id=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');await set(room(code,'private'),{queue,plan,cats,seconds});await write({phase:'intro',id,index:0,indexKey:'0',total:queue.length,plan,cats,q:publicQ(queue[0]),roster:Object.keys(players),scores:{},streaks:{},deadline:Date.now()+seconds*1000,paused:false})}
-async function loadPrivate(){let p=(await get(room(code,'private'))).val();if(!p)throw Error('Partita non recuperabile');queue=Object.values(p.queue||{});plan=Object.values(p.plan||{});cats=Object.values(p.cats||{});seconds=p.seconds}
-async function reveal(){let g=state.state;if(g.phase!=='question')return;if(!queue.length)await loadPrivate();let raw=(await get(room(code,`answers/${g.id}/${g.index}`))).val()||{};let a=Object.fromEntries(Object.entries(raw).map(([i,v])=>[i,v.value]));let times=Object.fromEntries(Object.entries(raw).map(([i,v])=>[i,v.at]));let r=score(queue[g.index],a,Object.values(g.roster||{}),g.streaks,times);r.ballots=Object.fromEntries(Object.entries(a).filter(([id,v])=>Object.values(g.roster||{}).includes(id)&&Number.isFinite(v)));r.previousScores=g.scores||{};let scores={...g.scores};for(let i of Object.values(g.roster||{}))scores[i]=(scores[i]||0)+r.points[i];await write({...g,phase:'reveal',q:{...g.q,...(queue[g.index].correct!==undefined?{correct:queue[g.index].correct}:{})},result:r,scores,streaks:r.streaks,paused:false})}
-async function next(){let g=state.state;if(!queue.length)await loadPrivate();let index=g.index+1;if(index>=queue.length){await write({...g,phase:'end',paused:false});return}let {result,...rest}=g;await write({...rest,index,indexKey:String(index),phase:queue[index].type===g.q.type?'question':'intro',responded:[],q:publicQ(queue[index]),deadline:Date.now()+seconds*1000,paused:false})}
-async function submit(v){let g=state.state;if(g.phase!=='question'||g.paused||!Object.values(g.roster||{}).includes(uid))return;await set(room(code,`answers/${g.id}/${g.index}/${uid}`),{value:v,at:serverTimestamp()});answers[uid]=v;say(T('Risposta inviata','Answer submitted'));render()}
-function renderCore(){document.body.dataset.phase=state?.state?.phase||"lobby";if(!state||!me)return;let g=state.state,players=state.players||{};if(!g||g.phase==='lobby'){lobby();return}document.body.dataset.game=g.q?.type||"";let q=localQ(g.q,L());app.innerHTML=`<div class="eyebrow">Stanza ${code} · ${esc(me.name)} ${host?'· Host':''}</div><p>Domanda ${g.index+1}/${g.total}</p>`;if(g.phase==='intro'){app.insertAdjacentHTML('beforeend',intro(q,L()));}else if(g.phase==='facts'){app.insertAdjacentHTML('beforeend',facts(q,L()));}else if(g.phase==='end'){app.insertAdjacentHTML('beforeend','<h2>Classifica finale</h2>'+ranking(players,g.scores))}else{app.insertAdjacentHTML('beforeend',question(q));if(g.phase==='reveal'){app.insertAdjacentHTML('beforeend',results(q,g.result,players,L())+ballots(q,g.result,players,L())+`<p class="personal-score">+${g.result?.points?.[uid]||0} ${T("punti","points")}</p>`)}else{app.insertAdjacentHTML('beforeend','<p id="clock"></p>');if(q.type==='reverse')app.insertAdjacentHTML('beforeend','<p>Rispondi al contrario!</p>');if(q.type==='mind')app.insertAdjacentHTML('beforeend',`<p>${q.target===uid?'Rispondi sinceramente.':'Indovina la risposta di '+esc(players[q.target]?.name)}</p>`);if(!Object.values(g.roster||{}).includes(uid))app.insertAdjacentHTML('beforeend','<p>Potrai giocare dalla prossima partita.</p>');else if(Object.prototype.hasOwnProperty.call(answers,uid))app.insertAdjacentHTML('beforeend',`<div class="recorded">✓ ${esc(q.options?.[answers[uid]]??answers[uid])}<p>${T("Risposta registrata. Attendi gli altri.","Answer recorded. Wait for the others.")}</p></div>`);else if(g.paused)app.insertAdjacentHTML('beforeend','<p>In pausa</p>');else if(q.options){app.insertAdjacentHTML('beforeend',q.options.map((o,i)=>`<button data-answer="${i}">${esc(o)}</button>`).join(''));app.querySelectorAll('[data-answer]').forEach(el=>el.onclick=act(()=>submit(Number(el.dataset.answer))))}else{app.insertAdjacentHTML('beforeend','<form id="numeric"><label>La tua stima<input id="estimate" type="number" step="any" required></label><button>Invia</button></form>');$('numeric').onsubmit=e=>{e.preventDefault();let v=Number($('estimate').value);if(Number.isFinite(v))act(()=>submit(v))()}}}}
-if(host){app.insertAdjacentHTML('beforeend',`<section class="host-controls"><h3>Controlli host</h3>${g.phase==='question'?'<button id="reveal">Rivela risultati</button><button id="skip">Salta domanda</button><button id="pause">'+(g.paused?'Riprendi':'Pausa')+'</button>':g.phase==='intro'?'<button id="begin">'+T('Inizia round','Start round')+'</button>':g.phase==='reveal'?(['quiz','reverse','number'].includes(q.type)?'<button id="facts">Facts / Wiki</button>':'')+'<button id="next">Continua</button>':g.phase==='facts'?'<button id="next">Continua</button>':''}<details class="host-settings"><summary>${T('Impostazioni partita','Game settings')}</summary><button id="restart">Ricomincia</button><button class="danger" id="end">Termina e torna alla lobby</button></details></section>`);bind('begin',()=>write({...g,phase:'question',deadline:Date.now()+seconds*1000,responded:[]}));bind('facts',()=>write({...g,phase:'facts'}));bind('reveal',reveal);bind('skip',next);bind('next',next);bind('pause',()=>write({...g,paused:!g.paused,deadline:g.paused?Date.now()+g.remaining:g.deadline,remaining:g.paused?0:Math.max(0,g.deadline-Date.now())}));bind('end',async()=>{if(confirm('Terminare la partita?'))await write({phase:'lobby',plan,cats})});bind('restart',async()=>{if(confirm('Ricominciare con nuovi quesiti?')){await loadPrivate();await start()}})}}
-const labels={"Impostazioni":"Settings","Seleziona nell’ordine desiderato.":"Select games in your preferred order.","Domande":"Questions","Categorie sociali":"Social categories","Demenziale":"Silly","Psicologica":"Psychological","Senza filtri":"No Filter","Secondi per risposta":"Seconds per answer","Inizia partita":"Start game","Invita su WhatsApp":"Invite via WhatsApp","Classifica finale":"Final leaderboard","Rispondi al contrario!":"Answer the opposite!","Rispondi sinceramente.":"Answer honestly.","Potrai giocare dalla prossima partita.":"You can play in the next game.","Risposta registrata. Attendi gli altri.":"Answer recorded. Wait for the others.","In pausa":"Paused","La tua stima":"Your estimate","Invia":"Submit","Controlli host":"Host controls","Rivela risultati":"Reveal results","Salta domanda":"Skip question","Riprendi":"Resume","Pausa":"Pause","Continua":"Continue","Ricomincia":"Restart","Termina e torna alla lobby":"End and return to lobby"};
-function render(){renderCore();if(me&&state){let g=state.state;if(g?.phase==='question')app.insertAdjacentHTML('afterbegin',progress(g,state.players||{},L()));if(!g||g.phase==='lobby')app.insertAdjacentHTML('afterbegin',program(g,L()));}if(L()==='en'){const walker=document.createTreeWalker(app,NodeFilter.SHOW_TEXT);let n;while(n=walker.nextNode()){if(n.parentElement.closest('h2,.ranking,.results,[data-answer],.eyebrow')){if(n.nodeValue.trim()!=='Impostazioni'&&n.nodeValue.trim()!=='Classifica finale')continue;}let t=n.nodeValue.trim();if(labels[t])n.nodeValue=n.nodeValue.replace(t,labels[t]);else if(/^Domanda \d/.test(t))n.nodeValue=t.replace('Domanda','Question');else if(/^\d+ giocatori$/.test(t))n.nodeValue=t.replace('giocatori','players');else if(t.startsWith('Indovina la risposta di '))n.nodeValue=t.replace('Indovina la risposta di ','Guess the answer from ');else if(t.startsWith('TV: apri il sito e inserisci '))n.nodeValue=t.replace('TV: apri il sito e inserisci ','TV: open the site and enter ');}}document.documentElement.lang=L();}
-const languageBar=document.createElement('div');languageBar.className='language-controls';languageBar.innerHTML='<label>IT / EN <select id="personal-lang"><option value="auto">Auto</option><option value="it">IT</option><option value="en">EN</option></select></label><label id="room-lang-label" hidden>TV / Room <select id="room-lang"><option value="it">IT</option><option value="en">EN</option></select></label>';app.before(languageBar);$('personal-lang').value=personal;$('personal-lang').onchange=e=>{personal=e.target.value;localStorage.setItem('mm-language',personal);if(me)render();};$('room-lang').onchange=act(async()=>{roomLang=lang($('room-lang').value);await write(state?.state||{phase:'lobby'});});
-let lastKey='',progressOff;function publishPlan(){if(host)update(room(code,'state'),{phase:'lobby',plan,cats,lang:roomLang}).catch(e=>say(e.message))}async function init(){if(params.has('create')){await create();return}if(!/^[A-Z]{4}$/.test(code))throw Error('Codice stanza non valido');let meta=(await get(room(code,'meta'))).val();if(!meta)throw Error('Stanza inesistente');host=meta.host===uid;$('room-lang-label').hidden=!host;me=(await get(room(code,`players/${uid}`))).val();if(host&&!me){await set(room(code,`players/${uid}`),{name:'Vane'});me={name:'Vane'}}if(!me){say(`Stanza ${code}`);joinForm();return}onValue(room(code,'players'),s=>{state={...state,players:s.val()||{}};me=state.players[uid]||me;if(!state.state||state.state.phase==='lobby')render()},e=>say(e.message));onValue(room(code,'state'),s=>{state={...state,state:s.val()};let g=state.state;roomLang=lang(g?.lang);if(host&&g?.phase==='lobby'&&!plan.length&&g.plan)plan=Object.values(g.plan);if(host&&g?.phase==='intro'&& !queue.length)loadPrivate().catch(e=>say(e.message));$('room-lang').value=roomLang;let key=g?.phase==='question'?`${g.id}/${g.index}`:'';if(key!==lastKey){if(answerOff)answerOff();if(progressOff)progressOff();answers={};lastKey=key;if(key&&host)progressOff=onValue(room(code,`answers/${key}`),a=>{let current=state?.state;if(current?.phase!=='question'||`${current.id}/${current.index}`!==key)return;let ids=Object.keys(a.val()||{}).filter(i=>Object.values(current.roster||{}).includes(i));if(JSON.stringify(ids)!==JSON.stringify(Object.values(current.responded||{})))update(room(code,'state'),{responded:ids}).catch(e=>say(e.message))});if(key)answerOff=onValue(room(code,`answers/${key}/${uid}`),a=>{answers=a.exists()?{[uid]:a.val().value}:{};render()})}let draft=$('estimate')?.value;render();if(draft!=null&&$('estimate'))$('estimate').value=draft;},e=>say(e.message));setupExtras();say(T('Connesso','Connected'));timer=setInterval(()=>{let g=state?.state;if(g?.phase!=='question')return;let left=Math.max(0,Math.ceil((g.paused?g.remaining:g.deadline-Date.now())/1000));if($('clock'))$('clock').textContent=`${left} s`;if(host&&!g.paused&&left===0&&!busy)act(reveal)()},250)}init().catch(e=>say(e.message));
-
-function setupExtras(){const box=document.createElement('div');box.className='extras';box.innerHTML=`<details><summary>⚙ ${T('Profilo e reazioni','Profile & reactions')}</summary><button id="rename">${T('Cambia nome','Change name')}</button></details><div class="reaction-buttons">${['😂','❤️','👏','😱','🥂','🔥'].map(e=>`<button data-emoji="${e}">${e}</button>`).join('')}</div>`;app.after(box);bind('rename',async()=>{let n=prompt(T('Nuovo nome','New name'),me.name);if(n===null)return;n=n.trim();if(!n||n.length>16)throw Error('1–16 characters');await update(room(code,`players/${uid}`),{name:n});me={name:n};render()});box.querySelectorAll('[data-emoji]').forEach(b=>b.onclick=act(()=>set(room(code,`reactions/${uid}`),{emoji:b.dataset.emoji,at:serverTimestamp()})))}
+import {$,esc,vals,person,avatar,cast,stage,program,progress,title,cats,modes,speed,tick} from './ui.js?v=72';
+import {build,titles,resolve,egg,validChoice,available} from './game.js?v=72';
+import {animals,role,prompts} from './roles.js?v=72';
+import {tr,lang} from './i18n.js?v=72';
+const demo=document.body.dataset.view==='test';
+const {get,set,update,room,uid,onValue,serverTimestamp,now,runTransaction}=await (demo?import('./test.js?v=72'):import('./firebase.js?v=72'));
+const params=new URLSearchParams(location.search);
+const code=demo?'DEMO':(params.get('room')||'').toUpperCase();
+const db=p=>room(code,p),read=async p=>(await get(db(p))).val();
+const say=m=>$('status').textContent=m,app=$('app');
+const defaults={phase:'lobby',mode:'classic',lang:'it',seconds:20,bonus:true,cats:['fun','deep'],plan:['social','quiz','reverse'].map(type=>({type,count:demo?1:3}))};
+let g=defaults,host=false,players={},editing=false,busy=false,answer=null,raw={},last='',key='',offs=[],posting=false,ready=false;
+let personal=localStorage.getItem('mm-language')||'auto',pack,fx,settings={music:true,volume:30,effects:true};
+const L=()=>personal==='auto'?lang(g.lang):lang(personal),T=(a,b)=>tr(L(),a,b);
+const act=fn=>async(...args)=>{
+ if(busy)return;
+ busy=true;say('');
+ try{await fn(...args)}catch(e){if(e.name!=='AbortError')say(e.message)}finally{busy=false}
+};
+const watch=(p,fn)=>onValue(db(p),s=>fn(s.val()),e=>say(e.message));
+const bind=(id,fn)=>{if($(id))$(id).onclick=act(fn)};
+const write=v=>set(db('state'),v);
+const btn=(id,label,cl='')=>`<button id="${id}" class="${cl}">${label}</button>`;
+const check=b=>b?'checked':'';
+const introLang=()=>{document.documentElement.lang=L();$('personal').value=personal;if($('roomLang'))$('roomLang').value=g.lang||'it'};
+async function create(){
+ for(let i=0;i<12;i++){
+  const c=Array.from(crypto.getRandomValues(new Uint8Array(4)),x=>'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[x%26]).join('');
+  const result=await runTransaction(room(c,'meta'),v=>v===null?{host:uid}:undefined);
+  if(result.committed){await set(room(c,'state'),defaults);location.replace('player.html?room='+c);return}
+ }
+ throw Error('Riprova / Try again');
+}
+function profile(){
+ editing=true;
+ const me=players[uid],pos=animals.findIndex((_,i)=>!vals(players).some(p=>p.avatar===i)),n=me?.avatar??Math.max(0,pos);
+ const en=+(L()==='en');
+ app.innerHTML=`<form id="join"><div class="kicker">${code} · ${host?'Host':'Guest'}</div>
+ <h2>${T('Il tuo personaggio','Your character')}</h2>
+ <label>${T('Nome','Name')}<input id="name" required maxlength="16" autocomplete="nickname" value="${esc(me?.name??(host?'Vane':''))}"></label>
+ <div class="animals">${animals.map((a,i)=>`<label><input type="radio" name="avatar" value="${i}" ${check(i===n)}>${avatar({avatar:i},L())}${a[en]}</label>`).join('')}</div>
+ <details><summary>✦ ${T('Due indizi facoltativi','Two optional clues')}</summary>
+ ${prompts.map((x,i)=>`<label>${x[en]}<select id="pick${i}"><option value="">—</option>${x[2].map((o,j)=>`<option value="${j}">${o[en]}</option>`).join('')}</select></label>`).join('')}</details>
+ <small>${T('Animale e indizi ispirano Plot Twist. Nella stanza salviamo il personaggio e il ruolo di fantasia, senza le risposte.','Animal and clues inspire Plot Twist. The room stores your character and a fictional role, without the answers.')}</small>
+ <button>${me?T('Salva','Save'):T('Entra','Join')}</button></form>`;
+ $('join').onsubmit=e=>{
+  e.preventDefault();
+  act(async()=>{
+   const name=$('name').value.trim();
+   if(!name||(!host&&name.toLowerCase()==='vane')||Object.entries(players).some(([id,p])=>id!==uid&&p.name.toLowerCase()===name.toLowerCase()))throw Error(T('Scegli un altro nome','Choose another name'));
+   const avatar=Number(new FormData($('join')).get('avatar')),picks=prompts.map((_,i)=>$('pick'+i).value).filter(Boolean).map(Number);
+   const p={name,avatar,role:me?.avatar===avatar&&!picks.length&&me.role!=null?me.role:role(avatar,picks)};
+   await set(db('players/'+uid),p);players[uid]=p;editing=false;last='';render();
+  })();
+ };
+}
+function lobby(){
+ const url=new URL('player.html?room='+code,location.href).href;
+ const plan=vals(g.plan),tags=vals(g.cats);
+ app.innerHTML=`<div class="kicker">${host?'HOST':'GUEST'} · ${esc(players[uid].name)} · ${vals(players).length} ${T('giocatori','players')}</div>
+ <h2>${T('Stanza','Room')} ${code}</h2>${cast(players,L())}
+ <div class="actions">${btn('edit',T('Nome e avatar','Edit profile'),'alt')}${demo?'':btn('share',T('Invita amici','Invite friends'))}</div>
+ ${demo?'':`<details><summary>${T('Link per WhatsApp','WhatsApp link')}</summary><input id="url" readonly value="${esc(url)}"><a href="https://wa.me/?text=${encodeURIComponent(url)}">WhatsApp ↗</a></details>`}
+ ${program(g,L())}`;
+ bind('edit',profile);
+ if($('url'))$('url').onclick=e=>e.target.select();
+ bind('share',()=>navigator.share?navigator.share({url,title:'Merry Mayhem'}):location.assign('https://wa.me/?text='+encodeURIComponent(url)));
+ if(!host)return;
+ const options=(n,x)=>Array.from({length:n},(_,i)=>`<option ${x===i+1?'selected':''}>${i+1}</option>`).join('');
+ app.insertAdjacentHTML('beforeend',`<div class="panel"><div class="kicker">${T('Regia della serata','Host settings')}</div><p>${T('Seleziona i giochi in ordine di uscita.','Select games in playing order.')}</p>
+ ${Object.keys(titles).map(k=>{
+  const x=plan.find(p=>p.type===k),n=available(k,tags).length;
+  return `<div class="game" data-kind="${k}"><label><input type="checkbox" data-game="${k}" ${check(x)}>${title(k,L())}</label>
+  <select aria-label="${T('Domande','Questions')} · ${k}" data-count="${k}" ${x?'':'disabled'}>${options(n,x?.count||1)}</select></div>`;
+ }).join('')}
+ <h3>${T('Temi sociali','Social themes')}</h3><div class="tags">${Object.keys(cats).map(k=>`<label><input type="checkbox" data-cat="${k}" ${check(tags.includes(k))}>${cats[k][+(L()==='en')]}</label>`).join('')}</div>
+ <label>${T('Tempo per risposta','Time per answer')}<select id="seconds">${[5,10,15,20,30,45,60,90,120].map(s=>`<option value="${s}" ${g.seconds===s?'selected':''}>${s} s</option>`).join('')}</select></label>
+ <label>${T('Difficoltà','Difficulty')}<select id="mode">${Object.entries(modes).map(([k,v])=>`<option value="${k}" ${g.mode===k?'selected':''}>${v}</option>`).join('')}</select></label>
+ <small>${T('Quiz e Al contrario','Quiz & Reverse Logic')} · ${speed(g.mode,L())}</small>
+ <label><input type="checkbox" id="bonus" ${check(g.bonus)}> Midnight Bonus · +50</label>
+ ${btn('start',T('Inizia partita','Start game'))}</div>`);
+ document.querySelectorAll('.panel input,.panel select').forEach(el=>el.onchange=()=>{
+  const {game,count,cat}=el.dataset;
+  if(game)el.checked?plan.push({type:game,count:1}):plan.splice(plan.findIndex(x=>x.type===game),1);
+  if(count)plan.find(x=>x.type===count).count=+el.value;
+  if(cat){
+   if(!el.checked&&tags.length===1){el.checked=true;return}
+   el.checked?tags.push(cat):tags.splice(tags.indexOf(cat),1);
+   plan.forEach(p=>p.count=Math.min(p.count,available(p.type,tags).length));
+  }
+  update(db('state'),{plan,cats:tags,seconds:+$('seconds').value,mode:$('mode').value,bonus:$('bonus').checked}).catch(e=>say(e.message));
+ });
+ bind('start',start);
+}
+const config=()=>({phase:'lobby',mode:g.mode,plan:vals(g.plan),seconds:g.seconds,lang:g.lang,cats:vals(g.cats),bonus:g.bonus});
+async function start(){
+ const plan=vals(g.plan),roster=Object.keys(players);
+ if(!plan.length)throw Error(T('Scegli almeno un gioco','Select a game'));
+ if(roster.length<2)throw Error(T('Servono almeno due giocatori','At least two players needed'));
+ const queue=build(plan,vals(g.cats),players),id=Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(36)).join('-');
+ const special={};
+ if(g.bonus)for(let i=0;i<queue.length;i+=5)special[demo?i:i+Math.floor(Math.random()*Math.min(5,queue.length-i))]=egg();
+ pack={id,queue,special};
+ await set(db('private'),pack);
+ await write({...config(),id,roster,cast:players,index:0,indexKey:'0',phase:'intro',q:{type:queue[0].type},total:queue.length,paused:false});
+}
+async function load(s){
+ if(pack?.id!==s.id)pack=await read('private');
+ if(pack?.id!==s.id)throw Error(T('Ricarica la pagina','Reload the page'));
+ return pack;
+}
+async function open(s,i,bonus=false,intro=false){
+ const p=await load(s),q=bonus?p.special[i]:p.queue[i];
+ const {correct,...shown}=q;
+ const {result,responded,suit,roundSummary,...rest}=s;
+ const roundStart=intro||!s.roundStart?s.scores||Object.fromEntries(s.roster.map(id=>[id,0])):s.roundStart;
+ await write({...rest,roundStart,index:i,indexKey:(bonus?'b':'')+i,phase:intro?'intro':'question',q:intro?{type:q.type}:shown,
+  choices:q.options?.length||0,...(bonus?{suit:correct}:{}),paused:false,deadline:now()+(bonus?8:s.seconds)*1000});
+}
+async function next(){
+ const s=g,p=await load(s);
+ if(s.q.type!=='egg'&&p.special?.[s.index]&&s.phase!=='question')return open(s,s.index,true);
+ const i=s.index+1;
+ if(i>=s.total)return write({...s,phase:'end',paused:false});
+ return open(s,i,false,p.queue[i].type!==p.queue[s.index].type);
+}
+async function reveal(){
+ const s=g;if(s.phase!=='question'||posting)return;
+ const p=await load(s),q=s.q.type==='egg'?p.special[s.index]:p.queue[s.index];
+ const data=await read('answers/'+s.id+'/'+s.indexKey)||{};
+ if(g.phase==='question'&&s.indexKey===g.indexKey&&g.id===s.id){
+  const result=resolve(s,q,data);
+  if(!p.queue[s.index+1]||p.queue[s.index+1].type!==p.queue[s.index].type){
+   result.roundSummary=Object.fromEntries(vals(s.roster).map(i=>[i,result.scores[i]-(s.roundStart?.[i]||0)]));
+  }
+  await write(result);
+ }
+}
+async function submit(v){
+ if(posting||busy||answer!=null||g.phase!=='question'||g.paused||!g.cast[uid]||!validChoice(g.q,v)||now()>g.deadline)return;
+ posting=true;
+ try{await set(db('answers/'+key+'/'+uid),{value:v,at:serverTimestamp()})}
+ catch{say(T('Invio non riuscito. Controlla il tempo e la connessione.','Submission failed. Check the timer and connection.'))}
+ finally{posting=false}
+}
+function controls(){
+ if(!host)return;
+ let html='';
+ if(g.phase==='question')html=btn('pause',g.paused?T('Riprendi','Resume'):T('Pausa','Pause'),'alt')+btn('reveal',T('Rivela','Reveal'))+btn('skip',T('Salta','Skip'),'alt');
+ if(g.phase==='intro')html=btn('begin',T('Inizia round','Start round'));
+ if(g.phase==='reveal'&&['quiz','number','reverse'].includes(g.q.type))html=btn('facts','Wiki','alt');
+ if(g.phase==='facts'||g.phase==='reveal')html+=btn('next',T('Continua','Continue'));
+ app.insertAdjacentHTML('beforeend',`<div class="host"><div class="actions">${html}</div>
+ <details ${g.phase==='end'?'open':''}><summary>${T('Gestisci partita','Game settings')}</summary>${btn('restart',T('Ricomincia','Restart'))}${btn('end',T('Torna alla lobby','Back to lobby'),'alt')}</details></div>`);
+ bind('begin',()=>open(g,g.index));bind('next',next);bind('skip',next);bind('reveal',reveal);
+ bind('facts',()=>update(db('state'),{phase:'facts'}));
+ bind('pause',()=>update(db('state'),g.paused?{paused:false,deadline:now()+g.remaining}:{paused:true,remaining:Math.max(0,g.deadline-now())}));
+ bind('end',()=>{if(g.phase==='end'||confirm(T('Terminare?','End game?')))return write(config())});
+ bind('restart',()=>{if(confirm(T('Nuova partita da zero?','Start a fresh game?')))return start()});
+}
+function render(){
+ if(!ready)return;
+ introLang();
+ if(g.phase==='lobby'&&editing)return;
+ if(g.phase!=='lobby')editing=false;
+ document.body.dataset.phase=g.phase;document.body.dataset.game=g.q?.type||'';
+ const id=[g.id,g.phase,g.indexKey,L(),answer].join('/');
+ if(g.phase==='lobby'){
+  last='';if(!players[uid])profile();else lobby();
+ }else if(last!==id){
+  const draft=$('estimate')?.value,same=last&&last.split('/')[2]===g.indexKey;
+  last=id;
+  app.innerHTML=stage(g,L(),uid,answer,demo);
+  app.querySelectorAll('[data-answer]').forEach(el=>el.onclick=()=>submit(+el.dataset.answer));
+  if($('numeric')){
+   if(same&&draft)$('estimate').value=draft;
+   $('numeric').onsubmit=e=>{
+    e.preventDefault();const value=$('estimate').value.trim().replace(',','.');
+    if(!value||!validChoice(g.q,Number(value)))say(T('Inserisci un numero valido','Enter a valid number'));
+    else submit(+value);
+   };
+  }
+  controls();
+  if(!same||g.phase!=='question'||answer!=null)window.scrollTo(0,0);
+ }
+ if($('pause'))$('pause').textContent=g.paused?T('Riprendi','Resume'):T('Pausa','Pause');
+ if($('progress'))$('progress').innerHTML=progress(g,g.cast,L());
+ tick(g,L(),now());fx?.update(g);
+}
+function sync(v){
+ g=v||defaults;
+ const k=g.phase==='question'?g.id+'/'+g.indexKey:'';
+ if(key!==k){
+  offs.forEach(f=>f());offs=[];answer=null;raw={};key=k;
+  if(k){
+   const path='answers/'+k;
+   offs.push(watch(path+'/'+uid,v=>{if(key===k){answer=v?.value??null;render()}}));
+   if(host)offs.push(watch(path,v=>{
+    if(k!==key)return;
+    raw=v||{};
+    const responded=vals(g.roster).filter(i=>validChoice(g.q,raw[i]?.value));
+    if(responded.join(',')!==vals(g.responded).join(','))update(db('state'),{responded}).catch(e=>say(e.message));
+   }));
+  }
+ }
+ render();
+}
+function tools(){
+ $('tools').innerHTML=`<label>IT / EN <select id="personal"><option value="auto">Auto</option><option>it</option><option>en</option></select></label>${host?'<label>TV <select id="roomLang"><option>it</option><option>en</option></select></label>':''}`;
+ $('personal').onchange=e=>{
+  const picks=prompts.map((_,i)=>$('pick'+i)?.value),name=$('name')?.value,ava=document.querySelector('[name=avatar]:checked')?.value;
+  personal=e.target.value;localStorage.setItem('mm-language',personal);
+  if(editing){profile();prompts.forEach((_,i)=>$('pick'+i).value=picks[i]||'');$('name').value=name;document.querySelector('[name=avatar][value="'+ava+'"]').checked=true}
+  render();
+ };
+ if(host)$('roomLang').onchange=e=>update(db('state'),{lang:lang(e.target.value)}).catch(e=>say(e.message));
+ $('extras').innerHTML=demo?'':`<div class="reactions">${['😂','❤️','👏','😱','🥂','🔥'].map(x=>`<button class="alt">${x}</button>`).join('')}</div>`;
+ $('extras').querySelectorAll('button').forEach(b=>b.onclick=()=>set(db('reactions/'+uid),{emoji:b.textContent,at:serverTimestamp()}).catch(()=>say(T('Attendi un momento','Wait a moment'))));
+ if(host){
+  $('mixer').innerHTML='<details><summary>♫ Audio TV</summary><label><input id="music" type="checkbox"> Jazz / MP3</label><input id="volume" aria-label="Music volume" type="range" max="100"><label><input id="effects" type="checkbox"> Effetti / Effects</label></details>';
+  watch('audio',v=>{
+   settings={...settings,...v};$('volume').value=settings.volume;$('music').checked=settings.music;$('effects').checked=settings.effects;fx?.settings(settings);
+  });
+  $('mixer').onchange=()=>set(db('audio'),{volume:+$('volume').value,music:$('music').checked,effects:$('effects').checked}).catch(e=>say(e.message));
+ }
+}
+async function init(){
+ if(params.has('create')&&!demo)return create();
+ if(!/^[A-Z]{4}$/.test(code))throw Error('Codice non valido / Invalid code');
+ const meta=await read('meta');if(!meta)throw Error('Stanza inesistente / Room not found');
+ host=meta.host===uid;
+ if(demo){const node=document.createElement('div');$('mixer').after(node);fx=(await import('./sound.js?v=72')).soundtrack(node,now)}
+ if(demo)await write(defaults);
+ g=await read('state')||defaults;players=await read('players')||{};
+ tools();ready=true;say('');
+ watch('players',p=>{players=p||{};if(g.phase==='lobby'&&!editing)render()});
+ watch('state',sync);
+ let retry=0;
+ setInterval(()=>{
+  fx?.update(g);
+  if(g.phase!=='question')return;
+  tick(g,L(),now());
+  if(host&&!g.paused&&!busy&&!posting&&now()>=retry&&(now()>=g.deadline||vals(g.roster).every(i=>validChoice(g.q,raw[i]?.value)))){
+   retry=now()+1000;act(reveal)();
+  }
+ },100);
+}
+init().catch(e=>say(/permission/i.test(e.message)?'Controlla le regole Firebase V7.2 / Check Firebase rules':e.message));
