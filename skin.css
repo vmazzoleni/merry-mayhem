@@ -1,1 +1,72 @@
-/* Decorative overrides. Keep all game state and sizing rules in the base files. */
+/* skin.css - Grand Hotel Midnight: ottone, legno scuro, velluto verde */
+
+/* Titoli dritti in Georgia, numeri tabulari */
+body.tv h1, body.tv h2, body.tv h3, body.player h1, body.player h2, body.player h3 {
+  font-family: Georgia, "Times New Roman", serif; font-style: normal; letter-spacing: .02em;
+}
+body.tv, body.player { font-variant-numeric: tabular-nums; }
+
+/* TV: fase corrente e leader in evidenza */
+body.tv[data-phase="hotel"] .shift span.on, body.tv[data-phase="finished"] .shift span.on {
+  color: #1d1408;
+  background: linear-gradient(180deg, #f6dfa0, #c9a25a);
+  box-shadow: 0 0 0 1px #5a3d14, 0 0 18px rgba(246, 223, 160, .45);
+}
+body.tv[data-phase="hotel"] .shift span.past, body.tv[data-phase="finished"] .shift span.past { color: rgba(214, 196, 150, .55); }
+body.tv[data-phase="hotel"] .entry:first-child, body.tv[data-phase="hotel"] .entry.best, body.tv[data-phase="finished"] .entry.best {
+  background: linear-gradient(90deg, rgba(201, 162, 90, .28), rgba(201, 162, 90, .04));
+  box-shadow: inset 4px 0 0 #d9b56a;
+}
+
+/* Classifica: filetti da registro e righe differenziate */
+body.tv[data-phase="hotel"] .ledger, body.tv[data-phase="finished"] .ledger { border-top: 1px solid #8a6a2e; border-bottom: 1px solid #8a6a2e; }
+body.tv[data-phase="hotel"] .entry, body.tv[data-phase="finished"] .entry { border-bottom: 1px solid rgba(201, 162, 90, .22); }
+body.tv[data-phase="hotel"] .entry b, body.tv[data-phase="finished"] .entry b { color: #e9cf8e; }
+body.tv[data-phase="hotel"] .entry strong, body.tv[data-phase="finished"] .entry strong { color: #f3dca0; text-shadow: 0 1px 0 #000; }
+body.tv[data-phase="hotel"] .entry .subscore, body.tv[data-phase="finished"] .entry .subscore { color: rgba(220, 205, 165, .8); }
+body.tv[data-phase="hotel"] .ledger.dense .entry, body.tv[data-phase="finished"] .ledger.dense .entry { background: rgba(0, 0, 0, .12); }
+body.tv .avatar, body.player .avatar { box-shadow: 0 0 0 2px #8a6a2e, 0 0 0 3px #0b1a14, 0 0 12px rgba(0, 0, 0, .6); }
+body.tv[data-phase="finished"] .awards, body.tv[data-phase="finished"] .ending { border: 1px solid #8a6a2e; background: rgba(8, 20, 16, .72); }
+
+/* Domanda e rivelazione */
+body.tv[data-phase="question"] #app > h2, body.tv[data-phase="reveal"] #app > h2 {
+  color: #f6dfa0; text-shadow: 0 2px 0 #000, 0 0 22px rgba(201, 162, 90, .4);
+}
+body.tv[data-phase="question"] .choices .choice, body.tv[data-phase="reveal"] .choices .choice {
+  border: 1px solid #8a6a2e; box-shadow: inset 0 1px 0 rgba(246, 223, 160, .18), 0 4px 0 rgba(0, 0, 0, .5);
+}
+body.tv[data-phase="question"] .timer, body.tv[data-phase="reveal"] .timer { font-weight: 700; color: #f3dca0; text-shadow: 0 0 14px rgba(246, 223, 160, .4); }
+body.tv[data-phase="reveal"] .winners { color: #f3dca0; font-weight: 700; }
+body.tv[data-phase="reveal"] .board .row { border-bottom: 1px solid rgba(201, 162, 90, .22); }
+
+/* Riga round-win: oro grassetto tra filetti */
+body.tv .round-win { color: #f3dca0; font-weight: 700; border-top: 1px solid #8a6a2e; border-bottom: 1px solid #8a6a2e; }
+
+/* Cartello della risposta esatta: inchiostro scuro su carta oro */
+body.tv[data-phase="reveal"] .verdict, body.player[data-phase="reveal"] .verdict {
+  background: linear-gradient(180deg, #f8e7b4, #e0bd74);
+  color: #1a1206;
+  border: 2px solid #5a3d14;
+  box-shadow: 0 0 0 1px #f8e7b4, 0 8px 24px rgba(0, 0, 0, .55);
+  animation: skin-glint .45s ease-out 1 both;
+}
+body.tv[data-phase="reveal"] .verdict .kicker, body.tv[data-phase="reveal"] .verdict small { color: #3a2a0e; text-shadow: none; }
+body.tv[data-phase="reveal"] .verdict h3 { color: #120c03; text-shadow: 0 1px 0 rgba(255, 255, 255, .35); }
+
+/* Telefono: dossier e controlli tattili */
+body.player[data-phase="hotel"] #summary { color: #efe2bf; border-bottom: 1px solid #8a6a2e; }
+body.player[data-phase="hotel"] .duty { border-left: 2px solid #c9a25a; background: rgba(10, 26, 20, .7); }
+body.player[data-phase="hotel"] .duty.locked { border-left-color: #3b4d44; opacity: .6; }
+body.player[data-phase="hotel"] .taps button { background: linear-gradient(180deg, #4a1220, #22060d); border: 1px solid #8a6a2e; color: #f3dca0; }
+body.player[data-phase="hotel"] nav button.picked { color: #1d1408; background: linear-gradient(180deg, #f6dfa0, #c9a25a); }
+body.player[data-phase="hotel"] .letter, body.player[data-phase="hotel"] textarea { background: #0a1a14; color: #efe2bf; border: 1px solid #5a4620; }
+
+/* Focus e luce breve */
+:focus-visible { outline: 2px solid #f6dfa0; outline-offset: 3px; }
+@keyframes skin-glint {
+  from { opacity: 0; box-shadow: 0 0 0 rgba(246, 223, 160, 0); }
+  to   { opacity: 1; box-shadow: 0 0 18px rgba(246, 223, 160, .45); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
