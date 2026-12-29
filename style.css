@@ -17,7 +17,7 @@ input[type=checkbox]{width:20px;height:20px;vertical-align:middle}
 .animals label,.who{min-width:0}
 .animals label{display:grid;justify-items:center;position:relative}
 .animals input,.file input{position:absolute;width:1px!important;height:1px;min-height:0!important;opacity:0}
-.avatar{display:inline-block;flex:none;background:url(cast.png) 0 0/400% 300%;width:2em;aspect-ratio:1;border-radius:50%}
+.avatar{display:inline-block;flex:none;background:url(cast9.png) 0 0/400% 300%;width:2em;aspect-ratio:1;border-radius:50%}
 .animals .avatar{width:min(100%,84px)}
 .cast,.tags,.podium{flex-wrap:wrap;justify-content:center}
 .choices{gap:9px}

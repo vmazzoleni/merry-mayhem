@@ -85,7 +85,6 @@ summary{padding:12px 0}
 .tv:after{content:'';position:fixed;inset:1.5vh 1vw;border:1px solid #c6975c88;pointer-events:none}
 .tv #tools{font-size:14px}
 .tv #tools button,.file{padding:7px 12px}
-.tv:not([data-phase=lobby]) #tools:not(:focus-within):not(:hover){opacity:0}
 .tv .kicker,.tv .winners .kicker{font:700 2.15vh system-ui;letter-spacing:.19em;margin:1.6vh 0}
 .tv h2{font:700 5.5vh/1.1 var(--serif);margin:1.5vh 0 3vh;text-shadow:0 3px 8px #000}
 .tv h2 strong{color:var(--gold);letter-spacing:.1em;font-size:1.75em}
@@ -112,7 +111,6 @@ summary{padding:12px 0}
 @keyframes fly{0%{opacity:0}20%{opacity:1}100%{transform:translateY(-60vh);opacity:0}}
 @media(max-width:490px){.row .who{flex-direction:column;align-items:flex-start}.row{font-size:13px}.columns{font-size:11px}.actions button{padding:10px 5px}}
 .tv[data-phase=lobby] #app{padding-top:4vh}
-.tv:not([data-phase=lobby]) #tools{visibility:hidden}
 .tv .verdict small{font-size:.85em}
 .tv .cast .who b{max-width:14em}
 .tv .final .podium .who:only-child .avatar{width:17vh}

@@ -1,6 +1,7 @@
-import {socialEN,mindEN,quizEN,reverseEN,numberEN} from './questions-en.js?v=72';
-import {social,mind,quiz,reverse,number,titles} from './questions.js?v=72';
-import {scene} from './roles.js?v=72';
+import {topic} from './facts.js?v=90';
+import {socialEN,mindEN,quizEN,reverseEN,numberEN} from './questions-en.js?v=90';
+import {social,mind,quiz,reverse,number,titles} from './questions.js?v=90';
+import {scene} from './roles.js?v=90';
 export {titles};
 export const shuffle=a=>{
   a=[...a];
@@ -11,20 +12,48 @@ export const shuffle=a=>{
 };
 const banks={social,mind,quiz,reverse,number};
 const english={social:socialEN,mind:mindEN,quiz:quizEN,reverse:reverseEN,number:numberEN};
-export const available=(type,cats)=>banks[type].filter(x=>!['social','mind'].includes(type)||cats.includes(x[0]));
-export function build(plan,cats,players){
- const ids=Object.keys(players),out=[];
+const original={quiz:40,reverse:40,number:40,social:44,mind:36};
+export const available=(type,cats,theme)=>banks[type].filter((x,i)=>type==='quiz'&&theme&&theme!=='mix'?(theme==='geo'?!!x[3]:(x[3]?.kind||'classic')===theme):!['social','mind'].includes(type)||cats.includes(x[0]));
+const key='mm-v8-seen';
+export function recent(){
+ try{
+  const value=JSON.parse(localStorage.getItem(key)||'[]');
+  if(Array.isArray(value))return value.filter(v=>typeof v==='string');
+ }catch{}
+ return [];
+}
+export function remember(id){
+ if(!id)return;
+ try{localStorage.setItem(key,JSON.stringify([...recent().filter(x=>x!==id),id].slice(-1000)))}catch{}
+}
+export function build(plan,cats,players,history=recent(),theme){
+ const ids=Object.keys(players),out=[],usedTopics=new Set();
  if(ids.length<2)throw Error('Servono due giocatori / Two players needed');
  for(const {type,count} of plan){
-  const pool=shuffle(available(type,cats)),cast=shuffle(ids),themes=shuffle(cats);
+  const pool=available(type,cats,theme),cast=shuffle(ids);
   if(!Number.isInteger(count)||count<1||count>pool.length)throw Error(titles[type]+' · max '+pool.length);
+  // First draw unseen new material, then the older deck, then least recently seen.
+  const rank=d=>{
+   const age=history.indexOf(d.id);
+   return age>=0?1000+age: d.fresh?0:1;
+  };
+  const deck=pool.map(x=>{
+   const pos=banks[type].indexOf(x);
+   return {x,pos,id:type+pos,fresh:pos>=original[type]};
+  });
+  if(type==='social')for(const tag of cats)deck.push({tag,fresh:false,id:'scene-'+tag});
+  let remaining=shuffle(deck);
   for(let n=0;n<count;n++){
-   const x=pool[n],en=english[type][banks[type].indexOf(x)];
+   remaining.sort((a,b)=>rank(a)-rank(b));
+   let index=remaining.findIndex(x=>rank(x)===rank(remaining[0])&&!usedTopics.has(topic(x.id)));
+   if(index===-1)index=0;
+   const d=remaining.splice(index,1)[0],x=d.x,en=english[type][d.pos];
+   if(topic(d.id))usedTopics.add(topic(d.id));
    const a=cast[n%ids.length], b=cast[(n+1)%ids.length];
    const fmt=s=>s.replace(/\{([ab])\}/g,(_,k)=>players[k==='a'?a:b].name);
-   let q={type};
-   if(type==='social'&&n%2===0&&n/2<themes.length){
-    q=scene(themes[n/2],a,b,players,n/2);
+   let q={type,cardId:d.id};
+   if(d.tag){
+    q={...scene(d.tag,a,b,players,Math.floor(Math.random()*3)),cardId:d.id};
    }else if(type==='social'||type==='mind'){
     q.text=fmt(x[1]);q.textEN=fmt(en[0]);
     q.options=x[2]?x[2].map(fmt):ids.map(i=>players[i].name);
@@ -34,6 +63,7 @@ export function build(plan,cats,players){
    }else{
     q.text=x[0];q.textEN=Array.isArray(en)?en[0]:en;
     if(type==='quiz'){
+     if(x[3])q.art=x[3];
      const order=shuffle(x[1].map((_,i)=>i));
      q.options=order.map(i=>x[1][i]);q.optionsEN=order.map(i=>en[1][i]);q.correct=order.indexOf(x[2]);
     }else if(type==='reverse'){

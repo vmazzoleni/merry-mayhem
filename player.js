@@ -1,14 +1,16 @@
-import {$,esc,vals,person,avatar,cast,stage,program,progress,title,cats,modes,speed,tick} from './ui.js?v=72';
-import {build,titles,resolve,egg,validChoice,available} from './game.js?v=72';
-import {animals,role,prompts} from './roles.js?v=72';
-import {tr,lang} from './i18n.js?v=72';
+import {hotelClient} from './hotel.js?v=90';
+import {lookup} from './facts.js?v=90';
+import {$,esc,vals,person,avatar,cast,stage,program,progress,title,cats,modes,speed,tick} from './ui.js?v=90';
+import {remember,build,titles,resolve,egg,validChoice,available} from './game.js?v=90';
+import {animals,role,prompts} from './roles.js?v=90';
+import {tr,lang} from './i18n.js?v=90';
 const demo=document.body.dataset.view==='test';
-const {get,set,update,room,uid,onValue,serverTimestamp,now,runTransaction}=await (demo?import('./test.js?v=72'):import('./firebase.js?v=72'));
+const {get,set,update,room,uid,onValue,serverTimestamp,now,runTransaction}=await (demo?import('./test.js?v=90'):import('./firebase.js?v=90'));
 const params=new URLSearchParams(location.search);
 const code=demo?'DEMO':(params.get('room')||'').toUpperCase();
 const db=p=>room(code,p),read=async p=>(await get(db(p))).val();
 const say=m=>$('status').textContent=m,app=$('app');
-const defaults={phase:'lobby',mode:'classic',lang:'it',seconds:20,bonus:true,cats:['fun','deep'],plan:['social','quiz','reverse'].map(type=>({type,count:demo?1:3}))};
+const defaults={phase:'lobby',mode:'classic',lang:'it',seconds:20,autoFacts:true,bonus:true,cats:['fun','deep'],plan:['social','quiz','reverse'].map(type=>({type,count:demo?1:3}))};
 let g=defaults,host=false,players={},editing=false,busy=false,answer=null,raw={},last='',key='',offs=[],posting=false,ready=false;
 let personal=localStorage.getItem('mm-language')||'auto',pack,fx,settings={music:true,volume:30,effects:true};
 const L=()=>personal==='auto'?lang(g.lang):lang(personal),T=(a,b)=>tr(L(),a,b);
@@ -27,7 +29,7 @@ async function create(){
  for(let i=0;i<12;i++){
   const c=Array.from(crypto.getRandomValues(new Uint8Array(4)),x=>'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[x%26]).join('');
   const result=await runTransaction(room(c,'meta'),v=>v===null?{host:uid}:undefined);
-  if(result.committed){await set(room(c,'state'),defaults);location.replace('player.html?room='+c);return}
+  if(result.committed){await set(room(c,'state'),defaults);location.replace('player.html?room='+c+'&v=90');return}
  }
  throw Error('Riprova / Try again');
 }
@@ -41,7 +43,7 @@ function profile(){
  <div class="animals">${animals.map((a,i)=>`<label><input type="radio" name="avatar" value="${i}" ${check(i===n)}>${avatar({avatar:i},L())}${a[en]}</label>`).join('')}</div>
  <details><summary>✦ ${T('Due indizi facoltativi','Two optional clues')}</summary>
  ${prompts.map((x,i)=>`<label>${x[en]}<select id="pick${i}"><option value="">—</option>${x[2].map((o,j)=>`<option value="${j}">${o[en]}</option>`).join('')}</select></label>`).join('')}</details>
- <small>${T('Animale e indizi ispirano Plot Twist. Nella stanza salviamo il personaggio e il ruolo di fantasia, senza le risposte.','Animal and clues inspire Plot Twist. The room stores your character and a fictional role, without the answers.')}</small>
+ <small>${T('Professione e indizi ispirano Plot Twist. Nella stanza salviamo il personaggio e il ruolo di fantasia, senza le risposte.','Job and clues inspire Plot Twist. The room stores your character and a fictional role, without the answers.')}</small>
  <button>${me?T('Salva','Save'):T('Entra','Join')}</button></form>`;
  $('join').onsubmit=e=>{
   e.preventDefault();
@@ -55,31 +57,49 @@ function profile(){
  };
 }
 function lobby(){
- const url=new URL('player.html?room='+code,location.href).href;
+ const url=new URL('player.html?room='+code+'&v=90',location.href).href;
+ const tvURL=new URL('tv.html?room='+code+'&v=90',location.href).href;
  const plan=vals(g.plan),tags=vals(g.cats);
  app.innerHTML=`<div class="kicker">${host?'HOST':'GUEST'} · ${esc(players[uid].name)} · ${vals(players).length} ${T('giocatori','players')}</div>
  <h2>${T('Stanza','Room')} ${code}</h2>${cast(players,L())}
  <div class="actions">${btn('edit',T('Nome e avatar','Edit profile'),'alt')}${demo?'':btn('share',T('Invita amici','Invite friends'))}</div>
  ${demo?'':`<details><summary>${T('Link per WhatsApp','WhatsApp link')}</summary><input id="url" readonly value="${esc(url)}"><a href="https://wa.me/?text=${encodeURIComponent(url)}">WhatsApp ↗</a></details>`}
+ ${host&&!demo?btn('shareTV',T('Invia link TV / iPad','Share TV / iPad link'),'alt'):''}
  ${program(g,L())}`;
  bind('edit',profile);
+ bind('shareTV',async()=>{
+  if(navigator.share)return navigator.share({url:tvURL,title:'Merry Mayhem · TV'});
+  if(navigator.clipboard){await navigator.clipboard.writeText(tvURL);say(T('Link TV copiato','TV link copied'))}
+  else prompt('TV / iPad',tvURL);
+ });
  if($('url'))$('url').onclick=e=>e.target.select();
  bind('share',()=>navigator.share?navigator.share({url,title:'Merry Mayhem'}):location.assign('https://wa.me/?text='+encodeURIComponent(url)));
  if(!host)return;
+ app.insertAdjacentHTML('beforeend',`<section class="panel"><div class="kicker">01 · Grand Hotel Midnight</div><h2>${T('Una notte alla 407','A night in 407')}</h2>
+ <p>${T('2–12 persone. Mestieri visibili, obiettivi segreti. I doppioni cambiano e la posta è sempre assegnata. Attendi tutti prima di iniziare.','2–12 people. Public jobs, secret goals. Duplicates are reassigned and mail is always staffed. Wait for everyone.')}</p>
+ <label><input id="random" type="checkbox"> ${T('Sorteggia i mestieri','Randomise jobs')}</label>
+ ${btn('checkin',T('Apri l’hotel','Open the hotel'))}<small>${T('Puoi avviare i quiz anche durante la cena.','You can also play quizzes during dinner.')}</small></section><div class="kicker">02 · Merry Mayhem</div>`);
+ bind('checkin',()=>hotel.begin(players,$('random').checked));
+ settingsPanel(app);
+}
+function settingsPanel(box){
+ const plan=vals(g.plan).map(x=>({...x})),tags=vals(g.cats);
  const options=(n,x)=>Array.from({length:n},(_,i)=>`<option ${x===i+1?'selected':''}>${i+1}</option>`).join('');
- app.insertAdjacentHTML('beforeend',`<div class="panel"><div class="kicker">${T('Regia della serata','Host settings')}</div><p>${T('Seleziona i giochi in ordine di uscita.','Select games in playing order.')}</p>
+ box.insertAdjacentHTML('beforeend',`<div class="panel"><div class="kicker">${T('Regia della serata','Host settings')}</div><p>${T('Seleziona i giochi in ordine di uscita.','Select games in playing order.')}</p>
  ${Object.keys(titles).map(k=>{
-  const x=plan.find(p=>p.type===k),n=available(k,tags).length;
+  const x=plan.find(p=>p.type===k),n=available(k,tags,g.topic).length;
   return `<div class="game" data-kind="${k}"><label><input type="checkbox" data-game="${k}" ${check(x)}>${title(k,L())}</label>
   <select aria-label="${T('Domande','Questions')} · ${k}" data-count="${k}" ${x?'':'disabled'}>${options(n,x?.count||1)}</select></div>`;
  }).join('')}
+ <label>${T('Cultura generale · tema','General knowledge · theme')}<select id="topic">${['mix','geo','flags','maps','places','capitals','classic'].map((k,i)=>'<option value="'+k+'" '+(k===g.topic?'selected':'')+'>'+T(['Misto','Geografia','Bandiere','Sagome','Monumenti','Capitali','Altre materie'][i],['Mix','Geography','Flags','Outlines','Landmarks','Capitals','Other subjects'][i])+'</option>').join('')}</select></label>
  <h3>${T('Temi sociali','Social themes')}</h3><div class="tags">${Object.keys(cats).map(k=>`<label><input type="checkbox" data-cat="${k}" ${check(tags.includes(k))}>${cats[k][+(L()==='en')]}</label>`).join('')}</div>
  <label>${T('Tempo per risposta','Time per answer')}<select id="seconds">${[5,10,15,20,30,45,60,90,120].map(s=>`<option value="${s}" ${g.seconds===s?'selected':''}>${s} s</option>`).join('')}</select></label>
  <label>${T('Difficoltà','Difficulty')}<select id="mode">${Object.entries(modes).map(([k,v])=>`<option value="${k}" ${g.mode===k?'selected':''}>${v}</option>`).join('')}</select></label>
  <small>${T('Quiz e Al contrario','Quiz & Reverse Logic')} · ${speed(g.mode,L())}</small>
+ <label><input type="checkbox" id="autoFacts" ${check(g.autoFacts!==false)}> ${T('Curiosità dopo 8 secondi','Show a fact after 8 seconds')}</label>
  <label><input type="checkbox" id="bonus" ${check(g.bonus)}> Midnight Bonus · +50</label>
  ${btn('start',T('Inizia partita','Start game'))}</div>`);
- document.querySelectorAll('.panel input,.panel select').forEach(el=>el.onchange=()=>{
+ box.querySelectorAll('.game input,.game select,.tags input,#topic,#autoFacts,#bonus,#seconds,#mode').forEach(el=>el.onchange=()=>{
   const {game,count,cat}=el.dataset;
   if(game)el.checked?plan.push({type:game,count:1}):plan.splice(plan.findIndex(x=>x.type===game),1);
   if(count)plan.find(x=>x.type===count).count=+el.value;
@@ -88,21 +108,28 @@ function lobby(){
    el.checked?tags.push(cat):tags.splice(tags.indexOf(cat),1);
    plan.forEach(p=>p.count=Math.min(p.count,available(p.type,tags).length));
   }
-  update(db('state'),{plan,cats:tags,seconds:+$('seconds').value,mode:$('mode').value,bonus:$('bonus').checked}).catch(e=>say(e.message));
+  const change={plan,cats:tags,seconds:+$('seconds').value,mode:$('mode').value,bonus:$('bonus').checked,autoFacts:$('autoFacts').checked,topic:$('topic').value};
+  const q=plan.find(x=>x.type==='quiz');
+  if(q)q.count=Math.min(q.count,available('quiz',tags,change.topic).length);
+  update(db('state'),change).catch(e=>say(e.message));
+  if(g.night){box.querySelector('.panel').remove();settingsPanel(box)}
  });
  bind('start',start);
 }
-const config=()=>({phase:'lobby',mode:g.mode,plan:vals(g.plan),seconds:g.seconds,lang:g.lang,cats:vals(g.cats),bonus:g.bonus});
+const config=()=>({phase:'lobby',mode:g.mode,topic:g.topic||'mix',plan:vals(g.plan),seconds:g.seconds,lang:g.lang,cats:vals(g.cats),bonus:g.bonus,autoFacts:g.autoFacts!==false});
+const hotelData=()=>g.night?{night:g.night,step:g.step,roster:g.roster,post:g.post,cast:g.cast,bank:g.bank||{}}:{};
+const backToHotel=()=>write({...config(),...hotelData(),phase:'hotel',bank:Object.fromEntries(vals(g.roster).map(i=>[i,(g.bank?.[i]||0)+(g.scores?.[i]||0)]))});
+const hotel=hotelClient({db,get,set,update,onValue,runTransaction,uid,get host(){return host},demo,app,L,say,act,write,state:()=>g,settings:settingsPanel,reset:config,serverTimestamp});
 async function start(){
  const plan=vals(g.plan),roster=Object.keys(players);
  if(!plan.length)throw Error(T('Scegli almeno un gioco','Select a game'));
  if(roster.length<2)throw Error(T('Servono almeno due giocatori','At least two players needed'));
- const queue=build(plan,vals(g.cats),players),id=Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(36)).join('-');
+ const queue=build(plan,vals(g.cats),g.night?g.cast:players,demo?[]:undefined,g.topic),id=Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(36)).join('-');
  const special={};
  if(g.bonus)for(let i=0;i<queue.length;i+=5)special[demo?i:i+Math.floor(Math.random()*Math.min(5,queue.length-i))]=egg();
  pack={id,queue,special};
  await set(db('private'),pack);
- await write({...config(),id,roster,cast:players,index:0,indexKey:'0',phase:'intro',q:{type:queue[0].type},total:queue.length,paused:false});
+ await write({...config(),id,roster,cast:players,...hotelData(),index:0,indexKey:'0',phase:'intro',q:{type:queue[0].type},total:queue.length,paused:false});
 }
 async function load(s){
  if(pack?.id!==s.id)pack=await read('private');
@@ -111,11 +138,12 @@ async function load(s){
 }
 async function open(s,i,bonus=false,intro=false){
  const p=await load(s),q=bonus?p.special[i]:p.queue[i];
- const {correct,...shown}=q;
- const {result,responded,suit,roundSummary,...rest}=s;
+ const {correct,cardId,...shown}=q;
+ const {result,responded,suit,roundSummary,showFactAt,...rest}=s;
  const roundStart=intro||!s.roundStart?s.scores||Object.fromEntries(s.roster.map(id=>[id,0])):s.roundStart;
  await write({...rest,roundStart,index:i,indexKey:(bonus?'b':'')+i,phase:intro?'intro':'question',q:intro?{type:q.type}:shown,
   choices:q.options?.length||0,...(bonus?{suit:correct}:{}),paused:false,deadline:now()+(bonus?8:s.seconds)*1000});
+ if(!intro&&!bonus&&!demo)remember(q.cardId);
 }
 async function next(){
  const s=g,p=await load(s);
@@ -130,6 +158,7 @@ async function reveal(){
  const data=await read('answers/'+s.id+'/'+s.indexKey)||{};
  if(g.phase==='question'&&s.indexKey===g.indexKey&&g.id===s.id){
   const result=resolve(s,q,data);
+  if(s.autoFacts!==false&&lookup(q.cardId,L()))result.showFactAt=now()+8000;
   if(!p.queue[s.index+1]||p.queue[s.index+1].type!==p.queue[s.index].type){
    result.roundSummary=Object.fromEntries(vals(s.roster).map(i=>[i,result.scores[i]-(s.roundStart?.[i]||0)]));
   }
@@ -148,15 +177,21 @@ function controls(){
  let html='';
  if(g.phase==='question')html=btn('pause',g.paused?T('Riprendi','Resume'):T('Pausa','Pause'),'alt')+btn('reveal',T('Rivela','Reveal'))+btn('skip',T('Salta','Skip'),'alt');
  if(g.phase==='intro')html=btn('begin',T('Inizia round','Start round'));
- if(g.phase==='reveal'&&['quiz','number','reverse'].includes(g.q.type))html=btn('facts','Wiki','alt');
+ if(g.phase==='reveal'&&lookup(g.q.cardId,L()))html=btn('facts',T('Curiosità','Fact'),'alt');
+ if(g.phase==='facts')html=btn('back',T('Risultati','Results'),'alt');
  if(g.phase==='facts'||g.phase==='reveal')html+=btn('next',T('Continua','Continue'));
  app.insertAdjacentHTML('beforeend',`<div class="host"><div class="actions">${html}</div>
- <details ${g.phase==='end'?'open':''}><summary>${T('Gestisci partita','Game settings')}</summary>${btn('restart',T('Ricomincia','Restart'))}${btn('end',T('Torna alla lobby','Back to lobby'),'alt')}</details></div>`);
+ <details ${g.phase==='end'?'open':''}><summary>${T('Gestisci partita','Game settings')}</summary>${g.night?btn('return',T('Salva punti e torna in hotel','Bank points and return to hotel')):btn('restart',T('Ricomincia','Restart'))+btn('end',T('Torna alla lobby','Back to lobby'),'alt')}</details></div>`);
+ bind('return',()=>{if(g.phase==='end'||confirm(T('Interrompi il quiz e salva i punti già assegnati?','Stop quiz and keep awarded points?')))return backToHotel()});
  bind('begin',()=>open(g,g.index));bind('next',next);bind('skip',next);bind('reveal',reveal);
- bind('facts',()=>update(db('state'),{phase:'facts'}));
+ bind('facts',showFact);
+ bind('back',()=>update(db('state'),{phase:'reveal',showFactAt:null}));
  bind('pause',()=>update(db('state'),g.paused?{paused:false,deadline:now()+g.remaining}:{paused:true,remaining:Math.max(0,g.deadline-now())}));
  bind('end',()=>{if(g.phase==='end'||confirm(T('Terminare?','End game?')))return write(config())});
  bind('restart',()=>{if(confirm(T('Nuova partita da zero?','Start a fresh game?')))return start()});
+}
+async function showFact(){
+ if(g.phase==='reveal'&&lookup(g.q.cardId,L()))await update(db('state'),{phase:'facts',showFactAt:null});
 }
 function render(){
  if(!ready)return;
@@ -164,6 +199,7 @@ function render(){
  if(g.phase==='lobby'&&editing)return;
  if(g.phase!=='lobby')editing=false;
  document.body.dataset.phase=g.phase;document.body.dataset.game=g.q?.type||'';
+ if(hotel.render(g)){last='';return}
  const id=[g.id,g.phase,g.indexKey,L(),answer].join('/');
  if(g.phase==='lobby'){
   last='';if(!players[uid])profile();else lobby();
@@ -229,7 +265,7 @@ async function init(){
  if(!/^[A-Z]{4}$/.test(code))throw Error('Codice non valido / Invalid code');
  const meta=await read('meta');if(!meta)throw Error('Stanza inesistente / Room not found');
  host=meta.host===uid;
- if(demo){const node=document.createElement('div');$('mixer').after(node);fx=(await import('./sound.js?v=72')).soundtrack(node,now)}
+ if(demo){const node=document.createElement('div');$('mixer').after(node);fx=(await import('./sound.js?v=90')).soundtrack(node,now)}
  if(demo)await write(defaults);
  g=await read('state')||defaults;players=await read('players')||{};
  tools();ready=true;say('');
@@ -238,6 +274,9 @@ async function init(){
  let retry=0;
  setInterval(()=>{
   fx?.update(g);
+  if(host&&g.phase==='reveal'&&g.showFactAt&&now()>=g.showFactAt&&!busy&&now()>=retry){
+   retry=now()+1500;act(showFact)();
+  }
   if(g.phase!=='question')return;
   tick(g,L(),now());
   if(host&&!g.paused&&!busy&&!posting&&now()>=retry&&(now()>=g.deadline||vals(g.roster).every(i=>validChoice(g.q,raw[i]?.value)))){
@@ -245,4 +284,4 @@ async function init(){
   }
  },100);
 }
-init().catch(e=>say(/permission/i.test(e.message)?'Controlla le regole Firebase V7.2 / Check Firebase rules':e.message));
+init().catch(e=>say(/permission/i.test(e.message)?'Pubblica le regole Firebase V9 / Check Firebase rules':e.message));

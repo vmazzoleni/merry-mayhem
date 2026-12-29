@@ -1,7 +1,7 @@
 // Only imported by the TV and the offline rehearsal.
 export function soundtrack(box,now){
  let context,track,gain,armed=false,local='',remote={music:true,volume:30,effects:true};
- let current='',lastTick='',ticking,first=true;
+ let lastBell='',current='',lastTick='',ticking,first=true;
  const buffers={};
  box.innerHTML=`<button id="enable">♫ Attiva audio TV</button><label class="file">Scegli MP3<input id="song" type="file" accept="audio/mpeg,.mp3"></label><span id="sound-note" role="status"></span>`;
  const button=box.querySelector('#enable'),note=box.querySelector('#sound-note');
@@ -53,8 +53,8 @@ export function soundtrack(box,now){
    const key=[g.id,g.index,g.q?.type,g.phase].join('/');
    if(key!==current){
     stop();current=key;lastTick='';
-    if(!first&&g.phase==='reveal')play('bell');
-    if(!first&&g.phase==='end')play('applause');
+    if(g.phase==='reveal'&&lastBell!==key){lastBell=key;if(!first)play('bell')}
+    if(!first&&(g.phase==='end'||g.phase==='finished'))play('applause');
     first=false;
    }
    const ms=g.deadline-now();

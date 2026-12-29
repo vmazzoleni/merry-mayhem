@@ -1,6 +1,8 @@
-import {titles} from './game.js?v=72';
-import {tr,titlesEN,localQ} from './i18n.js?v=72';
-import {animals} from './roles.js?v=72';
+import {artwork} from './atlas.js?v=90';
+import {lookup} from './facts.js?v=90';
+import {titles} from './game.js?v=90';
+import {tr,titlesEN,localQ} from './i18n.js?v=90';
+import {animals} from './roles.js?v=90';
 export const $=id=>document.getElementById(id);
 export const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const vals=o=>Object.values(o||{});
@@ -58,31 +60,33 @@ function board(g,q,l,final){
 }
 function reveal(g,q,l,uid){
  const T=(a,b)=>tr(l,a,b),r=g.result,w=vals(r.winners),a=vals(r.ballots);
- const val=q.type==='number'?q.correct:w.map(i=>q.options[i]).join(' · ')||T('Nessun voto','No votes');
+ const val=q.type==='mind'&&!w.length?T('Nessuna risposta','No answer'):q.type==='number'?q.correct:w.map(i=>q.options[i]).join(' · ')||T('Nessun voto','No votes');
  const best=Math.max(0,...vals(r.points)),leaders=vals(g.roster).filter(i=>best&&r.points[i]===best);
- const label=q.type==='social'?T('Il voto del tavolo','The table voted'):q.type==='mind'?T('Scelta del protagonista','Their choice'):q.type==='reverse'?T('Risposta da dare','Play the opposite'):T('Risposta esatta','Correct answer');
+ const label=q.type==='social'&&!a.length?T('Votazione chiusa','Voting closed'):q.type==='social'?T('Il voto del tavolo','The table voted'):q.type==='mind'?T('Scelta del protagonista','Their choice'):q.type==='reverse'?T('Risposta da dare','Play the opposite'):T('Risposta esatta','Correct answer');
  const top=Math.max(0,...vals(g.roundSummary));
  const round=top&&q.type!=='egg'?'<div class="round-win">'+T('Round vinto da ','Round won by ')+vals(g.roster).filter(i=>g.roundSummary[i]===top).map(i=>esc(g.cast[i].name)).join(' · ')+' · +'+top+'</div>':'';
  const freq=q.type==='social'&&a.length?`<small>${w.map(i=>esc(q.options[i])+' '+Math.round(r.counts[i]*100/a.length)+'%').join(' · ')}</small>`:'';
  return `<div class="split"><div><div class="verdict"><div class="kicker">${label}</div><h3>${esc(val)}</h3>${freq}
  ${q.type==='reverse'?T('Nella realtà è ','Actually ')+esc(q.options[1-q.correct]):''}</div>
- <div class="winners"><div class="kicker">${T('Vince la mano','Hand winners')} · +${best}</div>${leaders.map(i=>esc(g.cast[i].name)).join(' · ')||T('Nessuno','Nobody')}</div>${round}
+ <div class="winners"><div class="kicker">${best?T('Vince la mano','Hand winners')+' · +'+best:T('Nessun punto in questa mano','No points this hand')}</div>${leaders.map(i=>esc(g.cast[i].name)).join(' · ')||''}</div>${round}
  ${uid&&r.points?.[uid]!=null?`<p>${T('Tu','You')} · ${signed(r.points[uid])} ${T('punti','points')} · ${g.scores[uid]} tot.</p>`:''}
  ${vals(r.fastest).length?`<small>⚡ +25 ${T('già inclusi','included')} ${vals(r.slowest).length?T(' · Anche il −25 è già incluso',' · −25 also included'):''}</small>`:''}
  </div>${board(g,q,l,false)}</div>`;
 }
 export function stage(g,l,uid,answer,demo=false){
  const T=(a,b)=>tr(l,a,b),q=localQ(g.q,l),k=q.type,tv=!uid;
- const head=`<div class="kicker">${title(k,l)} ${k==='egg'?'· +50':' · '+(g.index+1)+' / '+g.total}</div>`;
+ const head=`<div class="kicker game-title">${title(k,l)} ${k==='egg'?'· +50':' · '+(g.index+1)+' / '+g.total}</div>`;
  if(g.phase==='end')return board(g,q,l,true);
  if(g.phase==='intro')return `<div class="feature"><div class="kicker">${T('Come si gioca','How to play')} · ${modes[g.mode]}</div><h2>${title(k,l)}</h2><p>${rules[k][+(l==='en')]}</p>
  ${['reverse','quiz'].includes(k)?`<p>${speed(g.mode,l)}</p>`:''}${g.bonus?`<small>✦ ${T('Se compare una carta sulla TV, tocca il seme sul telefono per 50 punti.','If a card appears on TV, tap its suit on your phone for 50 points.')}</small>`:''}</div>`;
- const heading=head+`<h2>${esc(q.text)}</h2>`;
+ const heading=head+`<h2>${esc(q.text)}</h2>`+(q.art?artwork(q.art,l):"");
  if(g.phase==='facts'){
-  const topic=k==='quiz'?q.options[q.correct]:q.text;
-  return heading+`<div class="feature"><h3>${k==='reverse'?T('Nella realtà · ','In fact · ')+q.options[1-q.correct]:esc(q.options?.[q.correct]??q.correct)}</h3><a target="_blank" rel="noopener" href="https://${l}.wikipedia.org/w/index.php?search=${encodeURIComponent(topic)}">Wikipedia ↗</a></div>`;
+  const f=lookup(q.cardId,l);
+  const truth=k==='reverse'?T('Nella realtà · ','Actually · ')+q.options[1-q.correct]:q.options?.[q.correct]??q.correct;
+  return heading+'<article class="feature dossier"><div class="kicker">'+T('Lo sapevi?', 'Did you know?')+'</div><h3>'+esc(truth)+'</h3>'+
+    (f?'<p>'+esc(f.text)+'</p><a href="'+esc(f.url)+'" target="_blank" rel="noopener noreferrer">'+T('Fonte','Source')+' · '+esc(f.name)+' ↗</a>':'')+'</article>';
  }
- if(g.phase==='reveal')return heading+reveal(g,q,l,uid);
+ if(g.phase==='reveal')return heading+reveal(g,q,l,uid)+(g.showFactAt?'<div class="reel">'+T('A seguire · Curiosità','Up next · Did you know?')+'</div>':'');
  const msg=k==='reverse'?T('Rispondi al contrario!','Answer the opposite!'):k==='mind'?(uid===q.target?T('Rispondi sinceramente','Answer honestly'):T('Indovina la scelta di ','Guess the choice of ')+esc(g.cast[q.target].name)):'';
  let choices='';
  if(k==='egg'&&(tv||demo))choices=`<div class="card">${q.options[g.suit]}</div>`;

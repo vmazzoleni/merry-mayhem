@@ -1,0 +1,83 @@
+/* Loaded last so the high-contrast labels survive changes to the decorative theme. */
+:root{--brass-hi:#ffe4a3;--brass:#e1ac59}
+body{color:#fff4df}
+body .kicker,body header a{color:#ffe4a3;opacity:1;text-shadow:none}
+body .kicker.game-title,body .feature>.kicker,body .winners>.kicker{
+ display:table;max-width:100%;margin:12px auto;padding:.46em .85em;
+ font:800 clamp(14px,3.8vw,18px)/1.25 system-ui,sans-serif;
+ color:#ffe7a6;letter-spacing:.09em;background:#180e0b;
+ border-block:1px solid #c4924c;text-shadow:none;opacity:1
+}
+body.tv .kicker.game-title{font-size:clamp(18px,3.2vh,44px);margin:1vh auto}
+body.tv .feature>.kicker,body.tv .winners>.kicker{font-size:clamp(15px,2.4vh,34px)}
+body .feature h2,#app>.game-title+h2{color:#fff2da;text-shadow:0 2px 5px #100706}
+body .verdict,body .sent{color:#231208}
+body .verdict .kicker,body .verdict h3,body .verdict small,body .sent small{
+ color:#231208;text-shadow:none;filter:none;opacity:1
+}
+body .verdict .kicker{font:800 15px/1.3 system-ui,sans-serif;letter-spacing:.08em}
+body.tv .verdict .kicker{font-size:clamp(16px,2.65vh,36px)}
+body .verdict h3{font-weight:700}
+body .pending{opacity:1;color:#fdf0d7}
+#progress{padding:9px;border-radius:5px}
+#progress .answered{box-shadow:none;color:#c2f5d2}
+#progress .answered .avatar{box-shadow:0 0 0 2px #95ddb9}
+#progress .pending .avatar{filter:grayscale(.75)}
+#progress .cast>span{white-space:normal}
+body .round-win{padding:.6em 0}
+body .player .board{min-width:0}
+.player .row{grid-template-columns:1.25em minmax(0,1fr) minmax(0,1.1fr) 3.25em 3em 1.8em}
+.player .final .row{grid-template-columns:2em 1fr auto}
+.player .columns{font-size:12px;font-weight:700}
+.player .columns span:nth-last-child(-n+3){text-align:right}
+.player main{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+.player .actions button,.player .host summary{min-height:48px}
+.player #progress .cast{margin:6px 0}
+.tv main{height:100vh;height:100dvh;padding-top:max(8vh,62px);padding-bottom:3vh}
+.tv #tools{opacity:1;visibility:visible;right:max(2vw,env(safe-area-inset-right));top:max(1vh,env(safe-area-inset-top));max-width:96vw}
+.tv #tools #full{display:block;visibility:visible;opacity:1;min-height:44px;
+ font:700 clamp(14px,1.8vh,22px) system-ui,sans-serif;color:#ffecbe;background:#1d100c;
+ border:1px solid #e3bb74;white-space:nowrap;padding:8px 14px}
+.tv #tools #full:focus-visible{outline:3px solid white;outline-offset:2px}
+.tv:not([data-phase=lobby]) #sound{display:none}
+.tv #status:not(:empty){position:fixed;top:0;left:2vw;max-width:62vw;font-size:16px}
+.tv #app{min-height:0;flex-shrink:0}
+.tv .dossier{margin:1vh auto;padding:2.5vh 4vw}
+.dossier{animation:article-in .38s ease-out both}
+.dossier h3{font-size:1.46em;color:#ffe3a6;margin:.5em auto}
+.dossier p{color:#fff4de;opacity:1;line-height:1.36;text-wrap:balance;margin:.7em 0}
+.dossier a{display:inline-block;padding:10px 3px;color:#ffe19b;font:600 .84em system-ui}
+.reel{margin-top:10px;font-size:.87em;color:#ffe1ac}
+.reel:after{content:'';display:block;background:var(--gold);height:2px;max-width:240px;margin:8px auto;transform-origin:left;animation:reel-time 8s linear both}
+.tv .float{display:flex;align-items:center;font-size:5.2vh;gap:4px;filter:drop-shadow(0 5px 8px black)}
+.tv .float .avatar{width:1.75em;box-shadow:0 0 0 3px #2a100d,0 0 0 5px var(--gold)}
+.tv .float>span:last-child{margin-left:-.42em;margin-top:1.2em}
+@keyframes reel-time{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@keyframes article-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(max-aspect-ratio:3/2){
+ .tv .row{font-size:1.58vw}
+ .tv .choices .choice{font-size:2.45vw}
+ .tv .kicker.game-title{font-size:2.5vw}
+ .tv .split{grid-template-columns:minmax(0,1fr) minmax(0,1.7fr)}
+ .tv .verdict h3{font-size:3.8vw}
+}
+@media(max-aspect-ratio:1/1){
+ .tv main{padding-inline:5vw}
+ .tv .split{display:block}
+ .tv .row{font-size:2.15vw}
+ .tv .choices .choice{font-size:3.1vw}
+ .tv .final .board{width:90%}
+ .tv .kicker.game-title{font-size:3.4vw}
+ .tv .verdict h3{font-size:5vw}
+ .tv h2,.tv[data-phase=reveal] h2{font-size:4.5vw}
+ .tv .feature{font-size:3.6vw}
+}
+@media(max-width:660px){.tv #tools{align-items:flex-start}.tv #tools #sound{flex-wrap:wrap;gap:2px}.tv #tools #full{white-space:normal;font-size:13px}.tv[data-phase=lobby] main{padding-top:105px}}
+@media(prefers-reduced-motion:reduce){.reel:after{display:none}.dossier{animation:none}}
+.tv.preview main{padding-bottom:max(10vh,66px)}
+.tv.preview #extras{position:fixed;bottom:1.8vh;left:4%;right:4%;display:flex;justify-content:center;align-items:center;gap:1em;font:600 clamp(14px,2vh,24px) system-ui}
+.tv.preview #extras button{width:auto;padding:6px 1em;margin:0;min-height:44px}
+@media(max-width:520px){
+ .tv.preview #extras{gap:.45em;font-size:13px}
+ .tv.preview #extras button{padding:5px 8px}
+}

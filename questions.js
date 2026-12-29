@@ -41,4 +41,123 @@ export const mind=[
 export const quiz=[
 ['Capitale del Canada?',['Toronto','Ottawa','Vancouver','Montréal'],1],['Quale pianeta è più grande?',['Marte','Saturno','Giove','Venere'],2],['Chi dipinse Guernica?',['Dalí','Picasso','Monet','Klimt'],1],['Quanti cantoni ha la Svizzera?',['23','24','25','26'],3],['Simbolo chimico dell’oro?',['Ag','Au','Fe','O'],1],['Quale oceano è più esteso?',['Atlantico','Indiano','Pacifico','Artico'],2],['In quale paese nacque il tango rioplatense, insieme all’Uruguay?',['Brasile','Argentina','Cile','Perù'],1],['Quale organo produce insulina?',['Fegato','Pancreas','Cuore','Rene'],1],['Chi scrisse 1984?',['Orwell','Huxley','Kafka','Calvino'],0],['Quale città ospita il Colosseo?',['Atene','Roma','Napoli','Firenze'],1],['Quale gas è più abbondante nell’atmosfera terrestre?',['Ossigeno','Azoto','Elio','CO₂'],1],['Quante corde ha una chitarra standard?',['4','5','6','8'],2],['Quale paese ha Tokyo come capitale?',['Cina','Giappone','Corea','Thailandia'],1],['Quale animale è un mammifero?',['Squalo','Delfino','Polpo','Trota'],1],['Chi compose Le quattro stagioni?',['Bach','Mozart','Vivaldi','Verdi'],2],['Quale unità misura la resistenza elettrica?',['Volt','Watt','Ohm','Ampere'],2],['Quale città è attraversata dalla Limmat?',['Berna','Zurigo','Basilea','Lugano'],1],['Quale lingua si parla principalmente in Brasile?',['Spagnolo','Portoghese','Francese','Italiano'],1],['Quale elemento ha simbolo Na?',['Neon','Sodio','Azoto','Nichel'],1],['Quale continente contiene il Sahara?',['Asia','Africa','Europa','Oceania'],1]];
 export const reverse=[['Il Sole è una stella.',true],['Un triangolo ha quattro lati.',false],['Roma è in Italia.',true],['Il ghiaccio è acqua solida.',true],['Un minuto ha cento secondi.',false],['I ragni hanno sei zampe.',false],['La Luna orbita attorno alla Terra.',true],['Il numero 9 è pari.',false],['Il Ticino è un cantone svizzero.',true],['Il rame è un gas a temperatura ambiente.',false],['Una settimana ha sette giorni.',true],['Il polpo ha otto braccia.',true],['Il Giappone è in Europa.',false],['Il quadrato ha tre lati.',false],['Il pianoforte ha tasti.',true],['La capitale italiana è Milano.',false],['Il diamante contiene carbonio.',true],['Il 12 è divisibile per 3.',true],['Il pinguino vola normalmente.',false],['La Terra ha due lune naturali principali.',false]];
-export const number=[['Quanti minuti ci sono in una settimana?',10080],['Quante caselle ha una scacchiera?',64],['Quanti tasti ha un pianoforte standard?',88],['Quanti metri misura una maratona?',42195],['Quante ossa ha tipicamente uno scheletro umano adulto?',206],['Quanti secondi ci sono in un giorno?',86400],['Quanti elementi chimici sono riconosciuti nella tavola periodica?',118],['Quanti metri è alto il Cervino?',4478],['Quante carte ha un mazzo francese senza jolly?',52],['Quanti grammi ci sono in una tonnellata?',1000000],['Quanti chilometri misura circa l’equatore terrestre?',40075],['Quanti giocatori per squadra sono in campo all’inizio di una partita di calcio?',11],['Quanti denti ha normalmente un adulto con tutti i denti del giudizio?',32],['Quanti giorni ha un anno bisestile?',366],['Quanti millimetri ci sono in un metro?',1000],['Quanti episodi ha la serie originale Friends?',236],['Quanti anelli ha il simbolo olimpico?',5],['Quante ore ci sono in 30 giorni?',720],['Quanti quadrati unitari ha una griglia 12 × 12?',144],['Quanti bit ci sono in un byte?',8]];
+export const number=[['Quanti minuti ci sono in una settimana?',10080],['Quante caselle ha una scacchiera standard?',64],['Quanti tasti ha un pianoforte standard?',88],['Quanti metri misura una maratona?',42195],['Quante ossa ha tipicamente uno scheletro umano adulto?',206],['Quanti secondi ci sono in un giorno?',86400],['Quanti elementi chimici sono riconosciuti nella tavola periodica?',118],['Quanti metri è alto il Cervino?',4478],['Quante carte ha un mazzo francese senza jolly?',52],['Quanti grammi ci sono in una tonnellata?',1000000],['Quanti chilometri misura circa l’equatore terrestre?',40075],['Quanti giocatori per squadra possono essere in campo al massimo nel calcio a 11?',11],['Quanti denti ha normalmente un adulto con tutti i denti del giudizio?',32],['Quanti giorni ha un anno bisestile?',366],['Quanti millimetri ci sono in un metro?',1000],['Quanti episodi ha la serie originale Friends?',236],['Quanti anelli ha il simbolo olimpico?',5],['Quante ore ci sono in 30 giorni?',720],['Quanti quadrati unitari ha una griglia 12 × 12?',144],['Quanti bit ci sono in un byte?',8]];
+
+quiz.push(
+["Quale animale ha tre cuori e sangue blu?", ["Polpo", "Delfino", "Aragosta", "Cavalluccio marino"], 0],
+["Quale città ticinese ha tre castelli iscritti insieme nel Patrimonio mondiale?", ["Bellinzona", "Locarno", "Lugano", "Mendrisio"], 0],
+["Che cosa ha ispirato il Velcro?", ["Frutti della bardana", "Zampe di geco", "Ragnatele", "Squame di pesce"], 0],
+["Dove è nato il World Wide Web?", ["CERN", "NASA", "MIT", "IBM"], 0],
+["Che cosa tiene tra le mani la statuetta degli Oscar?", ["Una spada", "Una pergamena", "Una torcia", "Una cinepresa"], 0],
+["Quale dipinto rubò un impiegato del Louvre nel 1911?", ["La Gioconda", "Guernica", "La notte stellata", "La nascita di Venere"], 0],
+["Chi dipinse gli orologi molli della Persistenza della memoria?", ["Salvador Dalí", "René Magritte", "Joan Miró", "Max Ernst"], 0],
+["Quale ingrediente usò Daniel Peter per il cioccolato al latte?", ["Latte condensato", "Latte di cocco", "Panna montata", "Yogurt"], 0],
+["Quale pianeta ha l’anno più breve?", ["Mercurio", "Venere", "Marte", "Nettuno"], 0],
+["Quale artista dipinse ad Arles una serie di girasoli in vaso?", ["Vincent van Gogh", "Frida Kahlo", "Gustav Klimt", "Claude Monet"], 0],
+["In quale città è nato Mozart?", ["Salisburgo", "Vienna", "Bonn", "Praga"], 0],
+["In quale città si comprava il primo bicchiere di Coca-Cola?", ["Atlanta", "Chicago", "New York", "Boston"], 0],
+["Qual è la città federale della Svizzera?", ["Berna", "Zurigo", "Ginevra", "Lucerna"], 0],
+["Chi ha vinto un Nobel per la fisica e uno per la chimica?", ["Marie Curie", "Albert Einstein", "Niels Bohr", "Rosalind Franklin"], 0],
+["Quale pianeta sembra rotolare su un fianco?", ["Urano", "Giove", "Terra", "Marte"], 0],
+["Qual è il mammifero terrestre più veloce?", ["Ghepardo", "Leopardo", "Cavallo", "Leone"], 0],
+["In quale Paese fu costruita la Statua della Libertà prima di partire per New York?", ["Francia", "Italia", "Canada", "Spagna"], 0],
+["Quale cantone ha tre lingue ufficiali?", ["Grigioni", "Vallese", "Friburgo", "Berna"], 0],
+["Quale film vinse l’Oscar al miglior film alla cerimonia del 2020?", ["Parasite", "1917", "Joker", "Jojo Rabbit"], 0],
+["Che cosa accumula un cammello nelle gobbe?", ["Grasso", "Acqua", "Aria", "Sale"], 0]
+);
+
+reverse.push(
+["La bandiera nazionale svizzera è quadrata.", true],
+["Un anno su Venere dura più di una sua rotazione completa.", false],
+["Gli squali hanno uno scheletro di ossa.", false],
+["Il 2100 sarà un anno bisestile.", false],
+["I vincitori dei primi Oscar erano già noti prima della cerimonia.", true],
+["Saturno ha una densità media inferiore a quella dell’acqua.", true],
+["I fenicotteri devono il colore rosa ai pigmenti nel cibo.", true],
+["L’Antartide è il continente più secco.", true],
+["Il dromedario ha due gobbe.", false],
+["Il Natale cade nel mese della festa nazionale svizzera.", false],
+["Nella bottiglia di Champagne ci sono normalmente più di quattro bar di pressione.", true],
+["Entrambe le lune di Marte si chiamano come personaggi della mitologia greca.", true],
+["Gli uncini del Velcro sono ispirati alle piume degli uccelli.", false],
+["In Svizzera ci sono meno di cento laghi.", false],
+["La Luna rimane immobile sul proprio asse.", false],
+["La prima pagina web parlava del Web stesso.", true],
+["Il ghiaccio ordinario è più denso dell’acqua liquida.", false],
+["In Appenzello si può festeggiare il vecchio capodanno il 13 gennaio.", true],
+["La Statua della Libertà fu inaugurata nel 1886.", true],
+["Sulla Torre Eiffel si può salire fino in cima usando solo le scale aperte al pubblico.", false]
+);
+
+number.push(
+["Quanti chilometri misura la galleria di base del San Gottardo, arrotondando all’unità?", 57],
+["Quante finestre ha la corona della Statua della Libertà?", 25],
+["Quante piastrelle rivestono il tetto della Sydney Opera House?", 1056006],
+["Quante isole compongono Venezia secondo la descrizione dell’UNESCO?", 118],
+["In quale anno si tenne la prima cerimonia degli Oscar?", 1929],
+["Quanti gradini ci sono dalla base alla cima della Torre Eiffel?", 1665],
+["Quante braccia ha un classico cristallo di neve a stella?", 6],
+["In quale anno fu scalato per la prima volta il Cervino?", 1865],
+["Quanti centesimi di dollaro costava il primo bicchiere di Coca-Cola?", 5],
+["Quante bollicine stima il Comité Champagne in 10 cl, in milioni?", 11],
+["Quanti Oscar vinse Titanic alla cerimonia del 1998?", 11],
+["In quale anno fu proposto il World Wide Web al CERN?", 1989],
+["Quanti giorni terrestri dura un anno su Mercurio?", 88],
+["Quanti cantoni svizzeri sono ufficialmente plurilingui?", 4],
+["Qual è il numero atomico dell’oro?", 79],
+["Quanti anni passarono tra i due Nobel di Marie Curie?", 8],
+["Quanti pezzi ci sono sulla scacchiera a inizio partita, pedoni inclusi?", 32],
+["Quante lune naturali ha Marte?", 2],
+["In quale anno nacque Mozart?", 1756],
+["Quante combinazioni diverse si ottengono con un byte di otto bit?", 256]
+);
+
+social.push(
+["fun", "Chi chiederebbe al ladro di togliersi le scarpe prima di entrare?", null],
+["fun", "Chi finirebbe a dirigere il traffico dopo aver cercato parcheggio?", null],
+["fun", "Chi potrebbe tornare dall’aperitivo con le chiavi di un battello?", null],
+["fun", "Chi porterebbe una stampante in campeggio «per sicurezza»?", null],
+["fun", "{a} e {b} vengono espulsi dal treno del Bernina. Perché?", ["Fondue sul sedile", "Finto controllo biglietti", "Karaoke in galleria", "Vendono la vista"]],
+["fun", "{a} apre un pacco da cui esce la voce di {b}. Cosa dice?", ["Hai lo scontrino?", "Richiudi!", "È già gennaio?", "Portami in dogana"]],
+["deep", "Chi sarebbe capace di organizzare la propria festa a sorpresa senza dirlo a nessuno?", null],
+["deep", "Chi saprebbe distinguere un «va bene» sincero da uno pericoloso?", null],
+["deep", "Chi conserverebbe per dieci anni un biglietto del tram per motivi sentimentali?", null],
+["deep", "Chi diventerebbe il confidente del tassista in meno di cinque minuti?", null],
+["deep", "{a} riceve una telefonata dal futuro di {b}. Che cosa chiede?", ["Se ci parliamo ancora", "I numeri del lotto", "Come sta il gatto?", "Hai chiesto scusa?"]],
+["deep", "La memoria di {a} si azzera. Come fa {b} a farsi riconoscere?", ["Una battuta privata", "Una foto terribile", "Un vecchio debito", "Il solito ordine"]],
+["hot", "Chi scambierebbe una multa per un tentativo di flirt?", null],
+["hot", "Chi organizzerebbe un appuntamento solo per avere una storia da raccontare qui?", null],
+["hot", "Chi riuscirebbe a flirtare anche con la voce del navigatore?", null],
+["hot", "Chi sceglierebbe il posto a tavola in base a cosa si vede nello specchio?", null],
+["hot", "{a} e {b} ricevono lo stesso messaggio romantico. Qual è la prima cosa che confrontano?", ["Orario", "Numero di cuori", "Errori di ortografia", "Chi ha risposto prima"]],
+["hot", "{a} chiede a {b} una frase per rompere il ghiaccio. Quale arriva?", ["Hai già cenato?", "Mi presti il cane?", "Tu credi nei segni?", "Mia madre ti adora"]],
+["shame", "Chi applaudirebbe a un matrimonio appena sente «se qualcuno ha qualcosa da dire»?", null],
+["shame", "Chi farebbe uno screenshot di una chat e lo rimanderebbe nella stessa chat?", null],
+["shame", "Chi si fingerebbe turista dopo aver saltato la fila?", null],
+["shame", "Chi saluta per primo e poi cammina nella tua stessa direzione per dieci minuti?", null],
+["shame", "{a} dedica una canzone a {b} davanti a tutti. Dove si nasconde {b}?", ["Sotto il tavolo", "Nel coro", "In cucina", "Dietro la telecamera"]],
+["shame", "Durante il brindisi di {a} parte una registrazione di {b}. Cosa si sente?", ["Una prova di litigio", "Un rap segreto", "Una finta tosse", "Una recensione della cena"]]
+);
+
+mind.push(
+["fun", "{a} diventa invisibile per un’ora. Dove va?", ["Backstage", "In prima classe", "Al buffet", "A dormire"]],
+["fun", "Quale titolo darebbe {a} alla propria autobiografia?", ["Arrivo tra cinque", "Avevo ragione", "Solo un bicchiere", "Non era previsto"]],
+["fun", "Quale servizio assurdo pagherebbe {a} ogni mese?", ["Trova calzini", "Scuse su misura", "Applausi a domicilio", "Risposte alle mail"]],
+["fun", "Quale oggetto ruberebbe {a} da un sogno?", ["Il telecomando del tempo", "Un drago tascabile", "Un frigo infinito", "La password del destino"]],
+["fun", "{a} ha una statua in piazza. In che posa?", ["Cerca campo", "Fa un brindisi", "Aspetta il bus", "Fa stretching"]],
+["deep", "Quale tasto premerebbe {a} se fosse possibile una sola volta?", ["Pausa", "Riavvolgi", "Avanti veloce", "Salva"]],
+["deep", "Chi vorrebbe incontrare {a} per una cena di dieci minuti?", ["Sé a otto anni", "Un avo", "Un amico perduto", "Sé tra vent’anni"]],
+["deep", "{a} può togliere un’emozione da una sola giornata. Quale?", ["Invidia", "Nostalgia", "Imbarazzo", "Paura"]],
+["deep", "Quale frase ha più bisogno di sentirsi dire {a} oggi?", ["Ci penso io", "Sono qui", "Avevi ragione", "Domani è festa"]],
+["deep", "Quale momento metterebbe {a} in una boccetta da riaprire?", ["Prima neve", "Ultimo giorno di scuola", "Un abbraccio", "Un’alba dopo la festa"]],
+["hot", "Quale dettaglio nota per primo {a} a un appuntamento?", ["Profumo", "Mani", "Voce", "Come saluta il cameriere"]],
+["hot", "Quale messaggio farebbe sorridere {a} a mezzanotte?", ["Scendi", "Ho la pizza", "Ho sognato di te", "Scegli un volo"]],
+["hot", "Quale scena romantica rovinerebbe {a} ridendo?", ["Serenata", "Bagno di schiuma", "Ballo lento", "Sguardo al tramonto"]],
+["hot", "{a} può chiedere una cosa a una vecchia cotta. Cosa chiede?", ["Lo sapevi?", "Era reciproco?", "Perché quel like?", "Hai ancora la felpa?"]],
+["hot", "Quale talento trova segretamente irresistibile {a}?", ["Parcheggio perfetto", "Pasta fatta a mano", "Ballare bene", "Montare mobili"]],
+["shame", "Cosa preferirebbe mostrare {a} sul televisore per dieci secondi?", ["Ultimi appunti", "Ultimi selfie", "Tempo sullo schermo", "Ultimi acquisti"]],
+["shame", "Quale bugia innocente usa più spesso {a}?", ["Sono sotto casa", "Non ho fame", "Ho letto tutto", "Ho già un impegno"]],
+["shame", "Quale voce metterebbe {a} al primo posto tra le spese inutili?", ["Caffè", "Taxi", "Abbonamenti", "Oggetti carini"]],
+["shame", "{a} saluta qualcuno che stava salutando un altro. Come rimedia?", ["Sistema i capelli", "Finge una chiamata", "Continua a salutare", "Sparisce"]],
+["shame", "{a} scopre che il microfono era acceso. Cosa spera non si sia sentito?", ["Il karaoke", "Un soprannome", "Un sospiro", "Una richiesta di aiuto"]]
+);
