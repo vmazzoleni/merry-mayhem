@@ -1,5 +1,5 @@
-import {social,mind,quiz,reverse,number} from './questions.js?v=90';
-import {socialEN,mindEN,quizEN,reverseEN,numberEN} from './questions-en.js?v=90';
+import {social,mind,quiz,reverse,number} from './questions.js?v=100';
+import {socialEN,mindEN,quizEN,reverseEN,numberEN} from './questions-en.js?v=100';
 social.push(["fun", "Chi trasformerebbe una sosta all’autogrill in un viaggio di due giorni?", null]);socialEN.push(["Who could turn a rest stop into a two-day trip?"]);
 social.push(["fun", "Chi si farebbe eleggere sindaco di un campeggio in un weekend?", null]);socialEN.push(["Who could become mayor of a campsite in one weekend?"]);
 social.push(["fun", "Chi venderebbe a {a} una mappa per uscire da casa propria?", null]);socialEN.push(["Who could sell {a} a map to get out of their own home?"]);

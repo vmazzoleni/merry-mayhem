@@ -68,3 +68,6 @@ body[data-phase=hotel] #status:not(:empty){background:#531423;padding:8px;positi
 .tv .report p{max-width:44em;margin:auto auto .85em}
 #desk .duty .taps b{white-space:nowrap}
 #desk .duty .taps button:active{background:#267752}
+
+.heldNotice{margin:0 auto .6em;color:var(--paper);font-weight:700}
+body.player .heldControls button{background:var(--paper);color:#211610;min-height:50px}

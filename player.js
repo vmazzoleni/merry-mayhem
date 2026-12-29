@@ -1,11 +1,17 @@
-import {hotelClient} from './hotel.js?v=90';
-import {lookup} from './facts.js?v=90';
-import {$,esc,vals,person,avatar,cast,stage,program,progress,title,cats,modes,speed,tick} from './ui.js?v=90';
-import {remember,build,titles,resolve,egg,validChoice,available} from './game.js?v=90';
-import {animals,role,prompts} from './roles.js?v=90';
-import {tr,lang} from './i18n.js?v=90';
+import {hotelClient} from './hotel.js?v=100';
+import {lookup} from './facts.js?v=100';
+import {$,esc,vals,person,avatar,cast,stage,program,progress,title,cats,modes,speed,tick} from './ui.js?v=100';
+import {remember,build,titles,resolve,egg,validChoice,available} from './game.js?v=100';
+import {animals} from './roles.js?v=100';
+import {tr,lang} from './i18n.js?v=100';
+import {cinema} from './regia.js?v=100';
+const direct=cinema(true);
+direct({phase:'entry'});
 const demo=document.body.dataset.view==='test';
-const {get,set,update,room,uid,onValue,serverTimestamp,now,runTransaction}=await (demo?import('./test.js?v=90'):import('./firebase.js?v=90'));
+export async function phoneBoot(){
+const connection=await (demo?import('./test.js?v=100'):import('./firebase.js?v=100'));
+const {get,set,update,room,onValue,serverTimestamp,now,runTransaction}=connection;
+const uid=demo?connection.uid:await connection.ready;
 const params=new URLSearchParams(location.search);
 const code=demo?'DEMO':(params.get('room')||'').toUpperCase();
 const db=p=>room(code,p),read=async p=>(await get(db(p))).val();
@@ -29,11 +35,12 @@ async function create(){
  for(let i=0;i<12;i++){
   const c=Array.from(crypto.getRandomValues(new Uint8Array(4)),x=>'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[x%26]).join('');
   const result=await runTransaction(room(c,'meta'),v=>v===null?{host:uid}:undefined);
-  if(result.committed){await set(room(c,'state'),defaults);location.replace('player.html?room='+c+'&v=90');return}
+  if(result.committed){await set(room(c,'state'),defaults);location.replace('player.html?room='+c+'&v=100');return}
  }
  throw Error('Riprova / Try again');
 }
 function profile(){
+ direct({phase:"lobby"});
  editing=true;
  const me=players[uid],pos=animals.findIndex((_,i)=>!vals(players).some(p=>p.avatar===i)),n=me?.avatar??Math.max(0,pos);
  const en=+(L()==='en');
@@ -41,24 +48,21 @@ function profile(){
  <h2>${T('Il tuo personaggio','Your character')}</h2>
  <label>${T('Nome','Name')}<input id="name" required maxlength="16" autocomplete="nickname" value="${esc(me?.name??(host?'Vane':''))}"></label>
  <div class="animals">${animals.map((a,i)=>`<label><input type="radio" name="avatar" value="${i}" ${check(i===n)}>${avatar({avatar:i},L())}${a[en]}</label>`).join('')}</div>
- <details><summary>✦ ${T('Due indizi facoltativi','Two optional clues')}</summary>
- ${prompts.map((x,i)=>`<label>${x[en]}<select id="pick${i}"><option value="">—</option>${x[2].map((o,j)=>`<option value="${j}">${o[en]}</option>`).join('')}</select></label>`).join('')}</details>
- <small>${T('Professione e indizi ispirano Plot Twist. Nella stanza salviamo il personaggio e il ruolo di fantasia, senza le risposte.','Job and clues inspire Plot Twist. The room stores your character and a fictional role, without the answers.')}</small>
  <button>${me?T('Salva','Save'):T('Entra','Join')}</button></form>`;
  $('join').onsubmit=e=>{
   e.preventDefault();
   act(async()=>{
    const name=$('name').value.trim();
    if(!name||(!host&&name.toLowerCase()==='vane')||Object.entries(players).some(([id,p])=>id!==uid&&p.name.toLowerCase()===name.toLowerCase()))throw Error(T('Scegli un altro nome','Choose another name'));
-   const avatar=Number(new FormData($('join')).get('avatar')),picks=prompts.map((_,i)=>$('pick'+i).value).filter(Boolean).map(Number);
-   const p={name,avatar,role:me?.avatar===avatar&&!picks.length&&me.role!=null?me.role:role(avatar,picks)};
+   const avatar=Number(new FormData($('join')).get('avatar'));
+   const p={name,avatar};
    await set(db('players/'+uid),p);players[uid]=p;editing=false;last='';render();
   })();
  };
 }
 function lobby(){
- const url=new URL('player.html?room='+code+'&v=90',location.href).href;
- const tvURL=new URL('tv.html?room='+code+'&v=90',location.href).href;
+ const url=new URL('player.html?room='+code+'&v=100',location.href).href;
+ const tvURL=new URL('tv.html?room='+code+'&v=100',location.href).href;
  const plan=vals(g.plan),tags=vals(g.cats);
  app.innerHTML=`<div class="kicker">${host?'HOST':'GUEST'} · ${esc(players[uid].name)} · ${vals(players).length} ${T('giocatori','players')}</div>
  <h2>${T('Stanza','Room')} ${code}</h2>${cast(players,L())}
@@ -119,8 +123,27 @@ function settingsPanel(box){
 const config=()=>({phase:'lobby',mode:g.mode,topic:g.topic||'mix',plan:vals(g.plan),seconds:g.seconds,lang:g.lang,cats:vals(g.cats),bonus:g.bonus,autoFacts:g.autoFacts!==false});
 const hotelData=()=>g.night?{night:g.night,step:g.step,roster:g.roster,post:g.post,cast:g.cast,bank:g.bank||{}}:{};
 const backToHotel=()=>write({...config(),...hotelData(),phase:'hotel',bank:Object.fromEntries(vals(g.roster).map(i=>[i,(g.bank?.[i]||0)+(g.scores?.[i]||0)]))});
-const hotel=hotelClient({db,get,set,update,onValue,runTransaction,uid,get host(){return host},demo,app,L,say,act,write,state:()=>g,settings:settingsPanel,reset:config,serverTimestamp});
+const hotel=hotelClient({db,get,set,update,onValue,runTransaction,uid,get host(){return host},demo,app,L,say,act,write,state:()=>g,settings:settingsPanel,reset:config,resumeQuiz,closeQuiz:backToHotel,serverTimestamp});
+// Keep the current round, ballots and private deck in place. Only the public view changes.
+const canLeave=s=>s.night&&['intro','question','reveal','facts'].includes(s.phase);
+async function parkQuiz(){
+ if(!canLeave(g)||posting)return;
+ const t=now(),s=g;
+ const left=s.phase==='question'?Math.max(0,s.paused?s.remaining:s.deadline-t):0;
+ const wait=s.phase==='reveal'&&s.showFactAt?Math.max(0,s.showFactAt-t):null;
+ await update(db('state'),{phase:'hotel',held:s.phase,paused:true,remaining:left,remainingFact:wait,showFactAt:null});
+}
+async function resumeQuiz(){
+ const s=g;
+ if(s.phase!=='hotel'||!s.held)return;
+ await load(s);
+ const t=now();
+ await write({...s,phase:s.held,held:null,paused:false,remaining:null,remainingFact:null,
+  deadline:s.held==='question'&&s.remaining>0?t+s.remaining:(s.deadline||t),
+  showFactAt:s.held==='reveal'&&s.remainingFact!=null?t+s.remainingFact:null});
+}
 async function start(){
+ if(g.held)return;
  const plan=vals(g.plan),roster=Object.keys(players);
  if(!plan.length)throw Error(T('Scegli almeno un gioco','Select a game'));
  if(roster.length<2)throw Error(T('Servono almeno due giocatori','At least two players needed'));
@@ -181,7 +204,9 @@ function controls(){
  if(g.phase==='facts')html=btn('back',T('Risultati','Results'),'alt');
  if(g.phase==='facts'||g.phase==='reveal')html+=btn('next',T('Continua','Continue'));
  app.insertAdjacentHTML('beforeend',`<div class="host"><div class="actions">${html}</div>
- <details ${g.phase==='end'?'open':''}><summary>${T('Gestisci partita','Game settings')}</summary>${g.night?btn('return',T('Salva punti e torna in hotel','Bank points and return to hotel')):btn('restart',T('Ricomincia','Restart'))+btn('end',T('Torna alla lobby','Back to lobby'),'alt')}</details></div>`);
+ ${canLeave(g)?btn('parkQuiz',T('Pausa e torna in Hotel','Pause and return to Hotel'),'alt'):''}
+ <details ${g.phase==='end'?'open':''}><summary>${T('Gestisci partita','Game settings')}</summary>${g.night?btn('return',g.phase==='end'?T('Salva punti e torna in hotel','Bank points and return to hotel'):T('Termina quiz e salva punti','Finish quiz and bank points')):btn('restart',T('Ricomincia','Restart'))+btn('end',T('Torna alla lobby','Back to lobby'),'alt')}</details></div>`);
+ bind('parkQuiz',parkQuiz);
  bind('return',()=>{if(g.phase==='end'||confirm(T('Interrompi il quiz e salva i punti già assegnati?','Stop quiz and keep awarded points?')))return backToHotel()});
  bind('begin',()=>open(g,g.index));bind('next',next);bind('skip',next);bind('reveal',reveal);
  bind('facts',showFact);
@@ -195,11 +220,13 @@ async function showFact(){
 }
 function render(){
  if(!ready)return;
+ document.body.classList.toggle('is-host',host);
  introLang();
+ direct(g);
  if(g.phase==='lobby'&&editing)return;
  if(g.phase!=='lobby')editing=false;
  document.body.dataset.phase=g.phase;document.body.dataset.game=g.q?.type||'';
- if(hotel.render(g)){last='';return}
+ if(hotel.render(g)){last='';fx?.update(g);return}
  const id=[g.id,g.phase,g.indexKey,L(),answer].join('/');
  if(g.phase==='lobby'){
   last='';if(!players[uid])profile();else lobby();
@@ -244,9 +271,9 @@ function sync(v){
 function tools(){
  $('tools').innerHTML=`<label>IT / EN <select id="personal"><option value="auto">Auto</option><option>it</option><option>en</option></select></label>${host?'<label>TV <select id="roomLang"><option>it</option><option>en</option></select></label>':''}`;
  $('personal').onchange=e=>{
-  const picks=prompts.map((_,i)=>$('pick'+i)?.value),name=$('name')?.value,ava=document.querySelector('[name=avatar]:checked')?.value;
+  const name=$('name')?.value,ava=document.querySelector('[name=avatar]:checked')?.value;
   personal=e.target.value;localStorage.setItem('mm-language',personal);
-  if(editing){profile();prompts.forEach((_,i)=>$('pick'+i).value=picks[i]||'');$('name').value=name;document.querySelector('[name=avatar][value="'+ava+'"]').checked=true}
+  if(editing){profile();$('name').value=name;document.querySelector('[name=avatar][value="'+ava+'"]').checked=true}
   render();
  };
  if(host)$('roomLang').onchange=e=>update(db('state'),{lang:lang(e.target.value)}).catch(e=>say(e.message));
@@ -265,7 +292,7 @@ async function init(){
  if(!/^[A-Z]{4}$/.test(code))throw Error('Codice non valido / Invalid code');
  const meta=await read('meta');if(!meta)throw Error('Stanza inesistente / Room not found');
  host=meta.host===uid;
- if(demo){const node=document.createElement('div');$('mixer').after(node);fx=(await import('./sound.js?v=90')).soundtrack(node,now)}
+ if(demo){const node=document.createElement('div');$('mixer').after(node);fx=(await import('./sound.js?v=100')).soundtrack(node,now)}
  if(demo)await write(defaults);
  g=await read('state')||defaults;players=await read('players')||{};
  tools();ready=true;say('');
@@ -285,3 +312,6 @@ async function init(){
  },100);
 }
 init().catch(e=>say(/permission/i.test(e.message)?'Pubblica le regole Firebase V9 / Check Firebase rules':e.message));
+
+}
+phoneBoot().catch(e=>document.getElementById("status").textContent="V10 · Accesso / Sign in · "+e.message);

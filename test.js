@@ -1,7 +1,7 @@
 // Local rehearsal. Same views, host and scoring as production, entirely in memory.
 export const uid='host',now=Date.now,serverTimestamp=now,room=(code,path)=>path;
 const data={meta:{host:uid},players:{}},listeners=new Map();
-const ids=['Luca','Mia','Leo','Sofia','Elia','Chiara'];
+const ids=['Olmo','Vincenzo','Timon','Neno','Mattia','Alessiandro','Fabio'];
 ids.forEach((name,i)=>data.players['bot'+i]={name,avatar:i+1,role:i%4});
 const read=path=>path.split('/').reduce((o,k)=>o?.[k],data);
 const snap=p=>({val:()=>JSON.parse(JSON.stringify(read(p)??null)),exists:()=>read(p)!=null});
@@ -18,15 +18,17 @@ export async function set(p,v){
  if(p==='state')bots(v);
 }
 export const update=(p,v)=>set(p,{...read(p),...v});
-let last='';
+let last='',epoch=0;
 function bots(g){
  const key=g.id+'/'+g.indexKey;
- if(g.phase!=='question'||last===key)return;
+ if(g.phase!=='question'){last='';epoch++;return}
+ if(last===key)return;
+ const turn=++epoch;
  last=key;
  ids.forEach((_,i)=>{
   const go=()=>{
    const s=data.state;
-   if(s.phase!=='question'||s.id+'/'+s.indexKey!==key)return;
+   if(turn!==epoch||s.phase!=='question'||s.id+'/'+s.indexKey!==key||read('answers/'+key+'/bot'+i))return;
    if(s.paused)return setTimeout(go,200);
    if(now()>s.deadline)return;
    const value=g.q.options?Math.floor(Math.random()*g.q.options.length):Math.round(data.private.queue[g.index].correct*(.6+.8*Math.random()));

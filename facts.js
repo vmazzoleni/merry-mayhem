@@ -1,5 +1,5 @@
-import {additional} from './extras.js?v=90';
-import {sources} from './sources.js?v=90';
+import {additional} from './extras.js?v=100';
+import {sources} from './sources.js?v=100';
 const archive={
 "quiz0":["can", "Nel 1857 fu la regina Vittoria a scegliere Ottawa come capitale. La città sorge sul fiume che porta il suo nome.", "Queen Victoria picked Ottawa as capital in 1857. It stands on the river of the same name."],
 "quiz1":["jup", "La Grande Macchia Rossa è una tempesta che imperversa da secoli su Giove.", "Jupiter’s Great Red Spot is a storm that has raged for centuries."],

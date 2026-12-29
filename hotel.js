@@ -1,6 +1,6 @@
-import {jobs} from './roles.js?v=90';
-import {shuffle} from './game.js?v=90';
-import {esc,person,avatar,vals} from './ui.js?v=90';
+import {jobs} from './roles.js?v=100';
+import {shuffle} from './game.js?v=100';
+import {esc,person,avatar,vals} from './ui.js?v=100';
 const tr=(l,a,b)=>l==='en'?b:a,idx=l=>+(l==='en');
 const shifts=[['Aperitivo','Reception'],['Cena','Dinner'],['Dopocena','After dinner'],['Ultimo turno','Last shift']];
 const ranks=[['Apprendista','Trainee'],['Impiegato','Staff'],['Responsabile','Manager'],['Direttore','Director']];
@@ -27,7 +27,7 @@ export function report(s,w={},cards={},bets={}){
   const caught=suspects.filter(x=>bets[x][id]===cards[id]).length;
   const hits=members.filter(x=>x!==id&&cards[x]!=null&&bets[id]?.[x]===cards[x]).length;
   const stealth=final&&suspects.length>0&&!caught&&a[4]&&cards[id]!=null?200:0;
-  const bonus=final?hits*100+stealth:0,quiz=s.bank?.[id]||0;
+  const bonus=final?hits*100+stealth:0,quiz=(s.bank?.[id]||0)+(s.held?(s.scores?.[id]||0):0);
   return {id,p,a,units,tasks,card:cards[id],caught,hits,stealth,bonus,quiz,total:tasks+quiz+bonus,level:Math.min(3,Math.floor(units/2)),target:s.cast[members[(j+1)%members.length]].name};
  }).sort((a,b)=>b.total-a.total);
 }
@@ -44,12 +44,12 @@ export function hotelStage(s,l,w={},small=false){
   return best?'<span>'+title+' · '+rows.filter(r=>r[key]===best).map(r=>esc(r.p.name)).join(', ')+'</span>':'';
  }
  const banner=fin?'<h2>'+(top?rows.filter(x=>x.total===top).map(x=>esc(x.p.name)).join(' & ')+' · '+top:T('Nessun punto','No points'))+'</h2><div class="ending">'+T('407 · Il cliente misterioso? Il personale, a turno.','407 · The mystery guest? The staff, taking turns.')+'</div><div class="awards">'+award('tasks',T('Servizio','Service'))+award('hits',T('Detective','Sleuth'))+award('stealth',T('Discrezione','Stealth'))+award('quiz','Quiz')+'</div>':scene(s,l);
- return head+banner+'<div class="ledger '+(rows.length>8?'dense':'')+'">'+rows.map((r,i)=>'<div class="entry '+(r.total===top&&top?'best':'')+'"><b>'+ (rows.findIndex(x=>x.total===r.total)+1)+'</b>'+avatar(r.p,l)+'<div><strong>'+esc(r.p.name)+'</strong><small>'+jobs[r.p.avatar].name[e]+'</small></div><div>'+ranks[r.level][e]+' · '+r.units+'/8<meter min="0" max="8" value="'+r.units+'"></meter></div><div class="subscore">Hotel '+r.tasks+' · Quiz '+r.quiz+(fin?' · Bonus '+r.bonus:'')+'</div><strong>'+r.total+'</strong></div>').join('')+'</div>';
+ return head+banner+(s.held?'<div class="heldNotice">'+T('Quiz in pausa','Quiz paused')+' · '+(s.index+1)+' / '+s.total+'</div>':'')+'<div class="ledger '+(rows.length>8?'dense':'')+'">'+rows.map((r,i)=>'<div class="entry '+(r.total===top&&top?'best':'')+'"><b>'+ (rows.findIndex(x=>x.total===r.total)+1)+'</b>'+avatar(r.p,l)+'<div><strong>'+esc(r.p.name)+'</strong><small>'+jobs[r.p.avatar].name[e]+'</small></div><div>'+ranks[r.level][e]+' · '+r.units+'/8<meter min="0" max="8" value="'+r.units+'"></meter></div><div class="subscore">Hotel '+r.tasks+' · Quiz '+r.quiz+(fin?' · Bonus '+r.bonus:'')+'</div><strong>'+r.total+'</strong></div>').join('')+'</div>';
 }
 export function hotelClient(env){
  const {db,get,set,update,onValue,runTransaction,uid,demo,app,L,say,act,write,state,settings,reset,quiz}=env;
  const T=(a,b)=>tr(L(),a,b);
- let night='',stops=[],w={},bets={},card=null,inbox={},done={},ready={},tab='tasks',view='',draft='',to='',opening=false;
+ let opened='',night='',stops=[],w={},bets={},card=null,inbox={},done={},ready={},tab='tasks',view='',draft='',to='',opening=false;
  const path=k=>db('hotel/'+night+'/'+k);
  const safe=f=>async(...a)=>{try{await f(...a)}catch(e){say(e.message)}};
  function listen(k,f){
@@ -63,7 +63,7 @@ export function hotelClient(env){
   if(n<2||n>12)throw Error(T('Servono da 2 a 12 persone','Requires 2–12 people'));
   const cast=assign(players,random),night=Array.from(crypto.getRandomValues(new Uint32Array(3))).join('-');
   if(demo){const j=cast.roster.find(i=>cast.cast[i].avatar===2);[cast.cast[j].avatar,cast.cast[uid].avatar]=[cast.cast[uid].avatar,cast.cast[j].avatar];cast.post=uid}
-  await write({...reset(),...cast,phase:'hotel',night,step:0});
+  await write({...reset(),...cast,phase:'hotel',night,step:0,display:'arrival'});
   if(demo){
    for(const id of cast.roster.filter(x=>x!==uid)){
     await set(path('cards/'+id),Math.floor(Math.random()*3));
@@ -90,10 +90,16 @@ export function hotelClient(env){
   if(demo){if(!(await get(k)).exists())await set(k,choice)}
   else await runTransaction(k,x=>x===null?choice:undefined);
  }
+ function onEnvelope(s){return s.phase==='hotel'&&s.display==='arrival'&&opened!==night}
  function refresh(){
   const s=state();if(s.night!==night||!['hotel','tally','curtain','finished'].includes(s.phase)||!document.getElementById('desk'))return;
   const el=k=>document.getElementById(k),e=idx(L()),p=s.cast[uid],fin=['curtain','finished'].includes(s.phase),vote=s.phase==='tally',post=uid===s.post;
   if(!p||fin){el('desk').innerHTML=(p?'':'<p>'+T('Spettatore · Giocherai dalla prossima serata','Spectator · Join next night')+'</p>')+hotelStage(s,L(),w,true);return}
+  if(onEnvelope(s)&&tab==='tasks'){
+   el('desk').innerHTML='<button class="envelope" id="unseal"><span>407</span><strong>'+T('Apri il tuo dossier','Open your file')+'</strong></button>';
+   bind('unseal',()=>{opened=night;refresh();el('desk').classList.add('opening');setTimeout(()=>el('desk')?.classList.remove('opening'),650)});
+   return;
+  }
   const j=jobs[p.avatar],r=report(s,w).find(x=>x.id===uid);
   const mails=Object.entries(post?inbox:{[uid]:inbox}).flatMap(([id,letters])=>Object.entries(letters).map(([key,m])=>({...m,id,key}))).sort((a,b)=>b.at-a.at);
   el('summary').textContent=ranks[r.level][e]+' · '+r.total+' pt · '+shifts[s.step][e];
@@ -142,11 +148,14 @@ export function hotelClient(env){
   }
  }
  function draw(s){
-  const id=[night,s.phase,s.step,s.slide,L(),tab].join('.');
+  const id=[night,s.phase,s.step,s.slide,L(),tab,s.held].join('.');
+  document.body.dataset.tab=tab;
+  document.querySelectorAll('[data-display]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.display===(s.display||'portraits'))));
   if(view===id&&document.getElementById('desk'))return refresh();
   window.scrollTo(0,0);
   const prior=view.split('.')[1];if(prior!==s.phase)tab=s.phase==='tally'?'bets':'tasks';
-  view=[night,s.phase,s.step,s.slide,L(),tab].join('.');
+  view=[night,s.phase,s.step,s.slide,L(),tab,s.held].join('.');
+  document.body.dataset.tab=tab;
   const on=s.phase==='hotel',vote=s.phase==='tally',p=s.cast[uid];
   const tabs=[['tasks',T('Turno','Shift')],['notes',T('Note','Notes')],['mail',T('Posta','Mail')],['bets',T('Sospetti','Guesses')],['board',T('Punti','Scores')]].filter(([k])=>on||k==='bets'||k==='notes');
   app.innerHTML=(p&&(on||vote)?'<div class="kicker">Grand Hotel Midnight</div><b id="summary"></b><nav>'+tabs.map(([k,t])=>btn(k+'Tab',t,tab===k?'picked':'alt')).join('')+'</nav>':'')+'<div id="desk"></div><div id="director"></div>';
@@ -154,7 +163,16 @@ export function hotelClient(env){
   refresh();
   if(!env.host)return;
   const box=document.getElementById('director');
-  if(on){
+  if(on&&s.held){
+   const when=s.held==='question'?' · '+Math.ceil(s.remaining/1000)+' s':'';
+   const slot=document.createElement('section');slot.className='heldControls';
+   slot.innerHTML=btn('resumeQuiz',T('Riprendi quiz','Resume quiz')+' · '+(s.index+1)+' / '+s.total+when,'');
+   app.insertBefore(slot,document.getElementById('desk'));
+   box.innerHTML='<div class="kicker">'+T('Regia','Director')+'</div>'+(s.step<3?btn('shift',T('Passa a ','Advance to ')+shifts[s.step+1][idx(L())],''):'')+btn('bankHeld',T('Termina quiz e salva punti','Finish quiz and bank points'));
+   bind('resumeQuiz',env.resumeQuiz);
+   bind('shift',()=>update(db('state'),{step:s.step+1}));
+   bind('bankHeld',()=>{if(confirm(T('Termino il quiz in pausa? Salvo solo i punti già assegnati.','End the paused quiz? Only awarded points will count.')))return env.closeQuiz()});
+  }else if(on){
    box.innerHTML='<div class="kicker">'+T('Regia','Director')+'</div>'+(s.step<3?btn('shift',T('Passa a ','Advance to ')+shifts[s.step+1][idx(L())],''):'')+btn('poll',T('Apri votazione finale','Start final guesses'))+'<details id="setup"><summary>✦ Merry Mayhem · '+T('Avvia quiz','Play quizzes')+'</summary></details>';
    settings(document.getElementById('setup'));
    bind('shift',()=>update(db('state'),{step:s.step+1}));
@@ -176,6 +194,16 @@ export function hotelClient(env){
    box.innerHTML=btn('closeHotel',T('Chiudi e torna alla lobby','Close and return to lobby'),'');
    bind('closeHotel',()=>write(reset()));
   }
+  if(on){
+   const opts=[['portraits','Ritratti','Portraits'],['register','Registro','Ledger'],['ambient','Salotto','Lounge'],['arrival','Camera 407','Room 407']];
+   box.insertAdjacentHTML('afterbegin','<div class="kicker">'+T('Regia TV','TV controls')+'</div><div class="tv-switch">'+opts.map(([k,a,b])=>'<button data-display="'+k+'" aria-pressed="'+(k===(s.display||'portraits'))+'">'+T(a,b)+'</button>').join('')+'</div>');
+   for(const b of box.querySelectorAll('[data-display]'))b.onclick=act(()=>update(db('state'),{display:b.dataset.display}));
+  }
+  const shortcut=document.createElement('button');
+  shortcut.className='toDirector';shortcut.textContent='✦ '+T('Regia','Host');shortcut.type='button';
+  shortcut.onclick=()=>box.scrollIntoView({block:'start'});
+  if(on||vote)app.prepend(shortcut);
+
  }
  async function unlock(){
   if(opening||!env.host)return;opening=true;

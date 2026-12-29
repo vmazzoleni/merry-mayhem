@@ -1,8 +1,8 @@
-import {artwork} from './atlas.js?v=90';
-import {lookup} from './facts.js?v=90';
-import {titles} from './game.js?v=90';
-import {tr,titlesEN,localQ} from './i18n.js?v=90';
-import {animals} from './roles.js?v=90';
+import {artwork} from './atlas.js?v=100';
+import {lookup} from './facts.js?v=100';
+import {titles} from './game.js?v=100';
+import {tr,titlesEN,localQ} from './i18n.js?v=100';
+import {animals} from './roles.js?v=100';
 export const $=id=>document.getElementById(id);
 export const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const vals=o=>Object.values(o||{});
@@ -106,6 +106,7 @@ export function tick(g,l,now){
 }
 export function fit(){
  const box=$('app');
+ if(!box)return;
  box.style.transform='';
- if(box.scrollHeight>box.clientHeight)box.style.transform='scale('+Math.min(1,box.clientHeight/box.scrollHeight)+')';
+ if(box.scrollHeight>box.clientHeight||box.scrollWidth>box.clientWidth)box.style.transform='scale('+Math.min(1,box.clientHeight/box.scrollHeight,box.clientWidth/box.scrollWidth)+')';
 }

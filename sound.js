@@ -50,9 +50,10 @@ export function soundtrack(box,now){
  return {
   settings(s){remote={...remote,...s};if(!remote.effects)stop();adjust()},
   update(g){
-   const key=[g.id,g.index,g.q?.type,g.phase].join('/');
+   const key=[g.id,g.index,g.q?.type,g.phase,g.display].join('/');
    if(key!==current){
     stop();current=key;lastTick='';
+    if(g.phase==='hotel'&&g.display==='arrival'&&!first)play('bell');
     if(g.phase==='reveal'&&lastBell!==key){lastBell=key;if(!first)play('bell')}
     if(!first&&(g.phase==='end'||g.phase==='finished'))play('applause');
     first=false;

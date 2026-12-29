@@ -1,7 +1,7 @@
-import {topic} from './facts.js?v=90';
-import {socialEN,mindEN,quizEN,reverseEN,numberEN} from './questions-en.js?v=90';
-import {social,mind,quiz,reverse,number,titles} from './questions.js?v=90';
-import {scene} from './roles.js?v=90';
+import {topic} from './facts.js?v=100';
+import {socialEN,mindEN,quizEN,reverseEN,numberEN} from './questions-en.js?v=100';
+import {social,mind,quiz,reverse,number,titles} from './questions.js?v=100';
+import {scene} from './roles.js?v=100';
 export {titles};
 export const shuffle=a=>{
   a=[...a];
