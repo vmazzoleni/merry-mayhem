@@ -1,3 +1,4 @@
+import {midnightPanel,scene} from './midnight.js';
 import {hotelClient} from './hotel.js?v=100';
 import {lookup} from './facts.js?v=100';
 import {$,esc,vals,person,avatar,cast,stage,program,progress,title,cats,modes,speed,tick} from './ui.js?v=100';
@@ -35,7 +36,7 @@ async function create(){
  for(let i=0;i<12;i++){
   const c=Array.from(crypto.getRandomValues(new Uint8Array(4)),x=>'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[x%26]).join('');
   const result=await runTransaction(room(c,'meta'),v=>v===null?{host:uid}:undefined);
-  if(result.committed){await set(room(c,'state'),defaults);location.replace('player.html?room='+c+'&v=100');return}
+  if(result.committed){await set(room(c,'state'),defaults);location.replace('player.html?room='+c+'&v=102');return}
  }
  throw Error('Riprova / Try again');
 }
@@ -61,8 +62,8 @@ function profile(){
  };
 }
 function lobby(){
- const url=new URL('player.html?room='+code+'&v=100',location.href).href;
- const tvURL=new URL('tv.html?room='+code+'&v=100',location.href).href;
+ const url=new URL('player.html?room='+code+'&v=102',location.href).href;
+ const tvURL=new URL('tv.html?room='+code+'&v=102',location.href).href;
  const plan=vals(g.plan),tags=vals(g.cats);
  app.innerHTML=`<div class="kicker">${host?'HOST':'GUEST'} · ${esc(players[uid].name)} · ${vals(players).length} ${T('giocatori','players')}</div>
  <h2>${T('Stanza','Room')} ${code}</h2>${cast(players,L())}
@@ -136,6 +137,7 @@ async function parkQuiz(){
 async function resumeQuiz(){
  const s=g;
  if(s.phase!=='hotel'||!s.held)return;
+ if(scene(settings,now()).real)return say(T('Attendi la fine del brindisi.','Wait for the toast to finish.'));
  await load(s);
  const t=now();
  await write({...s,phase:s.held,held:null,paused:false,remaining:null,remainingFact:null,
@@ -208,10 +210,11 @@ function controls(){
  <details ${g.phase==='end'?'open':''}><summary>${T('Gestisci partita','Game settings')}</summary>${g.night?btn('return',g.phase==='end'?T('Salva punti e torna in hotel','Bank points and return to hotel'):T('Termina quiz e salva punti','Finish quiz and bank points')):btn('restart',T('Ricomincia','Restart'))+btn('end',T('Torna alla lobby','Back to lobby'),'alt')}</details></div>`);
  bind('parkQuiz',parkQuiz);
  bind('return',()=>{if(g.phase==='end'||confirm(T('Interrompi il quiz e salva i punti già assegnati?','Stop quiz and keep awarded points?')))return backToHotel()});
- bind('begin',()=>open(g,g.index));bind('next',next);bind('skip',next);bind('reveal',reveal);
+ const duringToast=fn=>()=>scene(settings,now()).real?say(T('Attendi la fine del brindisi.','Wait for the toast to finish.')):fn();
+ bind('begin',duringToast(()=>open(g,g.index)));bind('next',duringToast(next));bind('skip',duringToast(next));bind('reveal',duringToast(reveal));
  bind('facts',showFact);
  bind('back',()=>update(db('state'),{phase:'reveal',showFactAt:null}));
- bind('pause',()=>update(db('state'),g.paused?{paused:false,deadline:now()+g.remaining}:{paused:true,remaining:Math.max(0,g.deadline-now())}));
+ bind('pause',duringToast(()=>update(db('state'),g.paused?{paused:false,deadline:now()+g.remaining}:{paused:true,remaining:Math.max(0,g.deadline-now())})));
  bind('end',()=>{if(g.phase==='end'||confirm(T('Terminare?','End game?')))return write(config())});
  bind('restart',()=>{if(confirm(T('Nuova partita da zero?','Start a fresh game?')))return start()});
 }
@@ -281,10 +284,14 @@ function tools(){
  $('extras').querySelectorAll('button').forEach(b=>b.onclick=()=>set(db('reactions/'+uid),{emoji:b.textContent,at:serverTimestamp()}).catch(()=>say(T('Attendi un momento','Wait a moment'))));
  if(host){
   $('mixer').innerHTML='<details><summary>♫ Audio TV</summary><label><input id="music" type="checkbox"> Jazz / MP3</label><input id="volume" aria-label="Music volume" type="range" max="100"><label><input id="effects" type="checkbox"> Effetti / Effects</label></details>';
+  const box=document.createElement('div');
+  $('tools').after(box);
+  const saveShow=patch=>update(db('audio'),{music:settings.music,volume:settings.volume,effects:settings.effects,...patch});
+  const refreshPanel=midnightPanel(box,now,()=>settings,saveShow,()=>g,T);
   watch('audio',v=>{
-   settings={...settings,...v};$('volume').value=settings.volume;$('music').checked=settings.music;$('effects').checked=settings.effects;fx?.settings(settings);
+   settings={music:true,volume:30,effects:true,...v};refreshPanel();$('volume').value=settings.volume;$('music').checked=settings.music;$('effects').checked=settings.effects;fx?.settings(settings);
   });
-  $('mixer').onchange=()=>set(db('audio'),{volume:+$('volume').value,music:$('music').checked,effects:$('effects').checked}).catch(e=>say(e.message));
+  $('mixer').onchange=()=>update(db('audio'),{volume:+$('volume').value,music:$('music').checked,effects:$('effects').checked}).catch(e=>say(e.message));
  }
 }
 async function init(){
@@ -301,6 +308,16 @@ async function init(){
  let retry=0;
  setInterval(()=>{
   fx?.update(g);
+  // A host may explicitly resume after the toast. Never unpause a manual pause.
+  if(host&&scene(settings,now()).real){
+   if(!busy&&!posting&&g.phase==='question'&&!g.paused&&now()>=retry){
+    retry=now()+650;
+    const remain=Math.max(0,g.deadline-now());
+    act(()=>update(db('state'),{paused:true,remaining:remain}))();
+   }
+   if(g.phase==='question')tick(g,L(),now());
+   return;
+  }
   if(host&&g.phase==='reveal'&&g.showFactAt&&now()>=g.showFactAt&&!busy&&now()>=retry){
    retry=now()+1500;act(showFact)();
   }

@@ -1,3 +1,4 @@
+import {midnightDisplay} from './midnight.js';
 import {cinema,stayAwake} from './regia.js?v=100';
 import {welcome,salone} from './salone.js?v=100';
 const direct=cinema();stayAwake();
@@ -13,6 +14,8 @@ let g={phase:'lobby'},players={},key='',l='it';
 $('tools').innerHTML='<div id="sound"></div><button id="full">⛶ Fullscreen</button>';
 const label=screenControl($('full'),$('status'),fit);
 const music=soundtrack($('sound'),now);
+let eventSettings={};
+const paintClock=midnightDisplay(now,()=>eventSettings,()=>g,music);
 let hide;
 function revealTools(){
  document.body.classList.add('show-tools');
@@ -46,7 +49,7 @@ else{
  const watch=(p,fn)=>onValue(room(code,p),s=>fn(s.val()),e=>say(e.message));
  watch('meta',v=>say(v?'':'V10 · Stanza inesistente / Room not found'));
  watch('players',v=>{players=v||{};if(g.phase==='lobby')draw()});
- watch('audio',v=>music.settings(v||{}));
+ watch('audio',v=>{eventSettings=v||{};music.settings(eventSettings);paintClock()});
  watch('state',v=>{g=v||{phase:'lobby'};if(v)window.clearTimeout(window.tvTimeout);draw()});
  const seen={};
  watch('reactions',v=>{

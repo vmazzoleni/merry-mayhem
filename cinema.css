@@ -86,12 +86,45 @@ body.tv #app .verdict,body.player #app .verdict{animation:flipIn .61s ease-out b
 .player nav button{font:550 clamp(12px,3.48vw,15px)/1 Jost;min-height:46px;padding-inline:1px}
 .player .staff{margin:18px auto 12px}
 .player .staff .avatar{width:100px;border-radius:5px}
-.player .duty,.player .letter{border:0;background:linear-gradient(115deg,#f8ebcd,#ecd4aa);box-shadow:0 3px 7px #0009;color:#251711;text-shadow:none}
-.player #desk .duty b,.player #desk .duty p,.player .letter b,.player .letter p{color:#221610;opacity:1}
-.player #desk .locked{opacity:1;background:#211b16de;border:1px solid #c49b6f7a}
-.player #desk .locked p,.player #desk .locked b{color:#fbefd9}
-.player .taps button{min-width:46px}
-.player #notes{background:repeating-linear-gradient(transparent 0 26px,#bdb197 26px 27px),#f9edd4;line-height:27px}
+/* V10.1 · Dossier sul telefono. Colore e fondo sempre in coppia. */
+body.player #desk .staff,body.player #desk>small,body.player #desk>label,
+body.player #desk>p{
+  background:#102921;color:#fff7e6;padding:12px 14px;text-shadow:none;
+  font:500 16px/1.45 system-ui,-apple-system,sans-serif;text-align:left;
+}
+body.player #desk .staff{gap:14px;margin:14px 0 0;border-top:1px solid #c69d5d}
+body.player #desk .staff h2{color:#ffde9b;text-shadow:none;margin:0 0 4px}
+body.player #desk>small{margin:0 0 14px;padding-top:2px}
+body.player #desk .duty,body.player #desk .letter{
+  background:#fff2d5;color:#21160f;opacity:1;text-shadow:none;
+  border:0;border-left:4px solid #8b5527;box-shadow:0 3px 8px #0008;
+  font:500 17px/1.45 system-ui,-apple-system,sans-serif;
+}
+body.player #desk .duty p,body.player #desk .letter p{
+  font:inherit;color:inherit;opacity:1;margin:6px 0 0;text-shadow:none;
+}
+body.player #desk .duty b,body.player #desk .letter b{
+  font:750 16px/1.35 system-ui,-apple-system,sans-serif;color:#66142a;text-shadow:none;
+}
+body.player #desk .duty.locked{color:#fff8e8;background:#132b24;border-left-color:#c7a360;opacity:1}
+body.player #desk .duty.locked b{color:#ffdc91}
+body.player #desk .taps{min-width:46px;flex-direction:column;gap:6px}
+body.player #desk .taps b{color:#21160f;font-variant-numeric:tabular-nums}
+body.player #desk .taps button{background:#60162b;color:white;font:700 24px/1 system-ui;width:46px;min-height:46px;margin:0;border:0}
+body.player #desk .taps button:active{background:#104331}
+body.player #desk .taps button:focus-visible{outline:3px solid #134f3f}
+body.player #desk #notes,body.player #desk #telegram{
+  color-scheme:light;background:#fff7e4;color:#201810;-webkit-text-fill-color:currentColor;
+  caret-color:#71112b;text-shadow:none;opacity:1;
+  font:500 18px/1.52 system-ui,-apple-system,sans-serif;
+  text-align:left;letter-spacing:normal;border:2px solid #b79155;
+  padding:12px;box-shadow:none;margin:10px 0 0;
+}
+body.player #desk textarea:focus{outline:3px solid #ffda8e;outline-offset:2px}
+body.player #desk textarea::selection{background:#154737;color:white;-webkit-text-fill-color:white}
+body.player #desk #letters{color:#fff7e6;background:#102921;font:500 16px/1.5 system-ui;padding:6px}
+body.player #desk .letter .picked{background:#104331;color:white}
+body.player #desk .letter button:disabled{opacity:1}
 .player #director{scroll-margin-top:45px;background:#100d09c9;padding:14px}
 .player #director:empty{display:none}
 .toDirector{width:auto;margin:10px auto;background:#24190fd6;border:1px solid #d9b56e;padding:8px 18px;min-height:44px;color:#ffe3a2}
@@ -134,3 +167,38 @@ body.tv[data-phase=question] .shade,body.tv[data-phase=reveal] .shade,body.tv[da
 .tv .portraits .face .photo .avatar{aspect-ratio:auto;height:auto}
 .tv .portraits .face .photo .avatar:before{display:block;content:"";padding-top:100%}
 @supports not (aspect-ratio:1/1){.avatar:before{display:block;content:"";padding-top:100%}}
+
+/* V10.2 · Il brindisi di mezzanotte */
+#newYear{background:#0b211e;color:#fff7e2;border-block:1px solid #ae8c51;margin:5px 0 8px;text-shadow:none}
+#newYear summary{padding:10px 12px;text-align:left;color:#ffdd9a;font:600 17px/1.45 Jost,system-ui}
+#nyMode{float:right;color:#fff7e2;font-size:15px}
+#nyPanel{padding:0 14px 8px}
+#nyHelp,#nyMsg{font:500 16px/1.45 system-ui;text-align:left}
+#nyTime{color:#ffdb92;font:600 23px/1.55 Jost,system-ui;margin-bottom:6px;letter-spacing:.04em}
+#nyMsg{color:#ffdb92}
+#midnight[hidden]{display:none}
+#midnight{position:fixed;top:0;bottom:0;right:0;left:0;z-index:30;pointer-events:none;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(ellipse,#061415ed 2%,#081411ba 54%,#0c070569),url(lounge.webp) center/cover #0c100d;color:#ffe1a1;text-align:center;line-height:1;text-shadow:0 4px 15px #000}
+#midnight:after{content:'';position:absolute;top:4vh;bottom:4vh;left:3vw;right:3vw;border:1px solid #d9b77791;outline:1px solid #d9b77744;outline-offset:6px}
+.nyInner{position:relative;z-index:2;width:100%}
+.nyBrand,.nyFoot{font:500 2.6vmin/1.3 Jost,sans-serif;letter-spacing:.23em;text-transform:uppercase;color:#fff1cf}
+.nyTop{font:400 4vmin/1.25 Marcellus,Georgia,serif;margin:4vmin auto 1vmin}
+.nyNumber{font:400 19vmin/1.2 Deco,Georgia,serif;color:#ffdf98;text-shadow:0 .45vh #744621,0 0 5vh #c77d313d;letter-spacing:.015em}
+.nyFoot{margin-top:5vmin}
+.ny-last .nyNumber{font-size:32vmin;line-height:1.05}
+.ny-toast .nyNumber{font-size:29vmin}
+.ny-toast .nyTop{font:400 9vmin/1.1 Marcellus,Georgia,serif;margin:4vh 0 0}
+.nyDial{position:absolute;width:84vmin;height:84vmin;top:50%;left:50%;transform:translate(-50%,-50%);border:1px solid #d2ab6477;border-radius:50%;box-shadow:0 0 0 1vmin #070e0c8c,0 0 0 1.13vmin #d2ab6477;background:radial-gradient(circle,#05131196 68%,#10120dbb)}
+.nyDial i{position:absolute;top:0;left:50%;height:50%;transform-origin:50% 100%;width:.22vmin}
+.nyDial i:before{content:'';display:block;height:1.6vmin;background:#806e4b}
+.nyDial i:nth-child(5n+1):before{height:3.3vmin;width:.43vmin}
+.nyDial i.lit:before{background:#ffe9a4;box-shadow:0 0 1vmin #ffbc39}
+.nySky,.ny-toast .nyDial,#midnight.ny-watch:after,.ny-watch .nyDial,.ny-watch .nyBrand,.ny-watch .nyFoot{display:none}
+.ny-toast .nySky{display:block;position:absolute;width:100%;height:100%;left:0;top:0}
+.nySky i{position:absolute;top:-3vh;display:block;width:.9vmin;height:1.8vmin;background:#ffc868;animation:goldfall 5s linear infinite}
+.nySky i:nth-child(3n){background:#fff3cd;width:.55vmin}
+.nySky i:nth-child(4n){background:#d44d4d}
+@keyframes goldfall{0%{transform:translate(0,-4vh) rotate(0deg)}100%{transform:translate(6vw,110vh) rotate(400deg)}}
+#midnight.ny-watch{left:1.7vw;top:1.5vh;bottom:auto;right:auto;background:#091912f2;border:1px solid #c89d5b;padding:.65vh 1.05vw;z-index:8}
+.ny-watch .nyTop{font:500 1.65vh/1.1 Jost,sans-serif;margin:0 auto .25vh;letter-spacing:.14em;text-transform:uppercase}
+.ny-watch .nyNumber{font:600 2.75vh/1 Jost,system-ui;letter-spacing:.05em;text-shadow:none;color:#fff4d5}
+@media(prefers-reduced-motion:reduce){.nySky{display:none!important}}

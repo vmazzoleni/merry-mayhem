@@ -4,7 +4,7 @@ import {hotelStage,report} from './hotel.js?v=100';
 import {jobs} from './roles.js?v=100';
 export function welcome(g,l,players,code,demo=false){
  const en=l==='en';
- const link=new URL('player.html?room='+code+'&v=100',location.href);
+ const link=new URL('player.html?room='+code+'&v=102',location.href);
  let target='';
  if(!demo){
   const tag=qr(0,'M');tag.addData(link.href);tag.make();

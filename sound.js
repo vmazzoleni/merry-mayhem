@@ -48,6 +48,7 @@ export function soundtrack(box,now){
   local=URL.createObjectURL(f);enable();note.textContent=f.name;
  };
  return {
+  celebrate(){stop();play('bell');play('applause')},
   settings(s){remote={...remote,...s};if(!remote.effects)stop();adjust()},
   update(g){
    const key=[g.id,g.index,g.q?.type,g.phase,g.display].join('/');
